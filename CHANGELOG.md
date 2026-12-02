@@ -1,8 +1,16 @@
 # flyPlateBuffsFixed
 
-## [v12.1.5.5](https://github.com/rbgdevx/flyPlateBuffsFixed/releases/tag/v12.1.5.5) (2026-12-01)
+## [v12.1.5.7](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.7) (2026-12-01)
 
 - Updating toc
+
+## [v12.1.5.6](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.6) (2026-11-28)
+
+- Improved profile creation
+
+## [v12.1.5.5](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.5) (2026-11-22)
+
+- Improving preview performance
 
 ## [v12.1.5.4](https://github.com/rbgdevx/flyPlateBuffsFixed/releases/tag/v12.1.5.4) (2026-11-14)
 

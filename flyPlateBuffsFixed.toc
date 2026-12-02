@@ -1,6 +1,6 @@
 ## Interface: 120107, 16001, 50504, 20506, 11509
 ## Title: flyPlateBuffsFixed
-## Version: 12.1.5.5
+## Version: 12.1.5.7
 ## Author: RBGDEV
 ## Notes: Shows buffs/debuffs on nameplates
 ## SavedVariables: flyPlateBuffsFixedDB
