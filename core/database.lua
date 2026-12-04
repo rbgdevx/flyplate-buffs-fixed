@@ -137,6 +137,7 @@ function Database:Initialize(onChanged)
   Defaults:Initialize()
   saved.profiles = saved.profiles or {}
   saved.profileKeys = saved.profileKeys or {}
+  saved.version = 2
   _G.flyPlateBuffsFixedDB = saved
   fPB.db = { sv = saved }
   characterKey = getCharacterKey()

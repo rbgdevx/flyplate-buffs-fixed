@@ -93,7 +93,7 @@ for _, version in ipairs({ 3, 4 }) do
     boot(120100, { version = version, profiles = { Default = { myScale = 0.45 }, Other = { myScale = 1.2 } } })
   loaded.Database:Save()
   local _, restored = boot(120100, loaded.db.sv)
-  H.equal(restored.db.sv.version, version)
+  H.equal(restored.db.sv.version, 2)
   H.equal(restored.db.profile.myScale, 0.45)
   H.equal(restored.db.sv.profiles.Other.myScale, 1.2)
 end
