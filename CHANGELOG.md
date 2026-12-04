@@ -5,7 +5,7 @@
 - Added a shared dispel types filter option
 - Added icon scales for each category
 - Reorganized the Display settings
-- Added the option to test animated aura icons on nameplates
+- Added the option to test on nameplates
 - Updating toc
 
 ## [v12.1.5.6](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.6) (2026-11-28)
