@@ -431,6 +431,11 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   showPage("spells", 589)
   H.equal(#visibleButtons(), 1, "selected spell stays alone even with more samples enabled")
   H.equal(visibleButtons()[1].sample.id, 589)
+  local previousCategoryScale = ns.db.profile.enemyDebuffScale
+  ns.db.profile.enemyDebuffScale = 1.5
+  ns.Preview:Refresh()
+  H.equal(visibleButtons()[1]:GetWidth(), ns.db.profile.baseWidth, "custom spell at 1x previews at base size")
+  ns.db.profile.enemyDebuffScale = previousCategoryScale
   ns.db.profile.Spells[589].scale = 1.6
   ns.Preview:Refresh()
   H.equal(visibleButtons()[1]:GetWidth(), ns.db.profile.baseWidth * 1.6, "selected spell previews its own styling")

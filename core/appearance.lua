@@ -64,7 +64,7 @@ end
 
 function Appearance:Spell(profile, rule, mine, category)
   return {
-    scale = rule and rule.scale
+    scale = rule and (rule.scale or 1)
       or (category and profile[category .. "Scale"] or 1) * (mine and 1 + profile.myScale or 1),
     durationSize = rule and rule.durationSize or profile.durationSize,
     stackSize = rule and rule.stackSize or profile.stackSize,

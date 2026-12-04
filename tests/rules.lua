@@ -75,7 +75,9 @@ p.enemyDebuffScale, p.myScale = 1.5, 0.2
 H.equal(ns.Appearance:Spell(p, nil, false, "enemyDebuff").scale, 1.5)
 assert(math.abs(ns.Appearance:Spell(p, nil, true, "enemyDebuff").scale - 1.8) < 0.0001)
 H.equal(ns.Appearance:Spell(p, { scale = 2 }, true, "enemyDebuff").scale, 2)
-assert(math.abs(ns.Appearance:Spell(p, {}, true, "enemyDebuff").scale - 1.8) < 0.0001)
+H.equal(ns.Appearance:Spell(p, { scale = 1 }, true, "enemyDebuff").scale, 1)
+H.equal(ns.Appearance:Spell(p, {}, true, "enemyDebuff").scale, 1)
+H.equal(ns.Appearance:Spell(p, { scale = false }, true, "enemyDebuff").scale, 1)
 p.Spells = {
   [970] = { spellID = 970, name = "Shadow Word: Pain", show = 1, scale = 1 },
   [594] = { spellID = 594, name = "Shadow Word: Pain", show = 3, checkID = true },

@@ -122,7 +122,7 @@ local function addDefaults(ids, scale, size, show)
       Defaults.profile.Spells[id] = {
         name = name,
         spellID = id,
-        scale = scale ~= 1 and scale or nil,
+        scale = scale,
         durationSize = size,
         stackSize = size,
         show = show,
