@@ -45,6 +45,15 @@ local function getScale(info)
   return rule and rule.scale or 1
 end
 
+local function inheritScale(info)
+  local rule = spellRule(info)
+  if rule then
+    -- An absent value would restore a built-in spell's preset size on reload.
+    rule.scale = false
+    Options:Changed()
+  end
+end
+
 local function setRule(info, value)
   local rule = spellRule(info)
   if rule then
@@ -211,7 +220,17 @@ local function editorGroup(key, rule, name, order)
       8
     )
   end
-  args.visibility = Controls:Row(1, { show = args.show, scale = args.scale })
+  args.visibility = Controls:Row(1, {
+    show = args.show,
+    scale = args.scale,
+    inheritScale = {
+      type = "execute",
+      name = L["Use inherited scale"],
+      order = 3,
+      disabled = not rule.scale or nil,
+      func = inheritScale,
+    },
+  })
   args.fonts = Controls:Row(2, { stackSize = args.stackSize, durationSize = args.durationSize })
   args.identity = Controls:Row(3, { spellID = args.spellID, allRanks = args.allRanks, checkID = args.checkID })
   if args.respectDispelTypeFilter then

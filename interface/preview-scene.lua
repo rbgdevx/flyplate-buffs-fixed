@@ -266,13 +266,16 @@ local function buildGroups(profile, selected, more)
   local rule = selected and not profile.ignoredDefaultSpells[selected] and profile.Spells[selected]
   local records = {}
   if rule then
-    records[1] = record(
-      profile,
-      { id = rule.spellID or selected, time = 4.8, total = 8, stacks = 5, color = "Magic" },
-      rule,
-      false,
-      1
-    )
+    local friendly = Client.modern and rule.show == 4
+    local sample = {
+      id = rule.spellID or selected,
+      time = 4.8,
+      total = 8,
+      stacks = 5,
+      color = friendly and "Buff" or "Magic",
+      category = Client.modern and (friendly and "friendlyBuff" or "enemyDebuff") or nil,
+    }
+    records[1] = record(profile, sample, rule, rule.show == 2, 1)
   else
     for index = 1, more and 12 or 6 do
       local sample = samples[(index - 1) % 6 + 1]

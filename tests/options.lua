@@ -43,6 +43,18 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   H.equal(ns.db.profile.Spells[589].scale, 1.8)
   H.equal(ns.db.profile.Spells[594].scale, 1.6)
   H.equal(first.get(info), 1.8)
+  local preset = options.args.spells.args["number:118"]
+  local presetInfo = { "spells", "number:118", "visibility", "scale", options = options }
+  preset.set(presetInfo, 1)
+  assert(ns.db.profile.Spells[118].scale == 1, "1 is an explicit spell size")
+  preset.args.visibility.args.inheritScale.func(presetInfo)
+  assert(not ns.db.profile.Spells[118].scale)
+  local previousShow = ns.db.profile.Spells[118].show
+  ns.Database:SetProfile("Test inheritance")
+  ns.Database:SetProfile("Default")
+  assert(not ns.db.profile.Spells[118].scale, "the built-in preset must stay inherited")
+  H.equal(ns.db.profile.Spells[118].show, previousShow)
+  assert(build().args.spells.args["number:118"].args.visibility.args.inheritScale.disabled)
   dialog:FeedGroup("flyPlateBuffsFixed", options, nil, nil, { "display" })
   H.equal(ns.Options.selectedSpell, nil, "other tabs return to the general preview")
   H.equal(ns.Options.selectedPage, "display")

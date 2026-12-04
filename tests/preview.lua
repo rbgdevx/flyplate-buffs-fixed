@@ -430,6 +430,19 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   showPage("spells", 589)
   H.equal(#visibleButtons(), 1, "selected spell stays alone even with more samples enabled")
   H.equal(visibleButtons()[1].sample.id, 589)
+  if ns.Client.modern then
+    local p, rule = ns.db.profile, ns.db.profile.Spells[589]
+    rule.scale = nil
+    local previousShow = rule.show
+    p.enemyDebuffScale, p.friendlyBuffScale, p.myScale = 2, 1.5, 1.25
+    for show, multiplier in pairs({ [1] = 2, [2] = 2.5, [4] = 1.5, [5] = 2 }) do
+      rule.show = show
+      ns.Preview:Refresh()
+      H.equal(visibleButtons()[1]:GetWidth(), p.baseWidth * multiplier, "selected spell inherits its preview scale")
+    end
+    rule.show = previousShow
+    p.enemyDebuffScale, p.friendlyBuffScale, p.myScale = 1, 1, 1
+  end
   ns.db.profile.Spells[589].scale = 1.6
   ns.Preview:Refresh()
   H.equal(visibleButtons()[1]:GetWidth(), ns.db.profile.baseWidth * 1.6, "selected spell previews its own styling")
