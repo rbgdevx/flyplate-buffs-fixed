@@ -34,37 +34,93 @@ if Client.modern then
   modes[6] = L["Selected categories"]
 end
 
-local debuffCategoryOptions = Client.modern and {
-  crowdControl = { type = "toggle", name = L["Crowd control"], order = 1, width = "relative", relWidth = 1 / 3 },
-  dispellable = { type = "toggle", name = L["Dispellable"], order = 2, width = "relative", relWidth = 1 / 3 },
-  priority = { type = "toggle", name = L["Priority debuffs"], order = 3, width = "relative", relWidth = 1 / 3 },
-  playerDispellable = { type = "toggle", name = L["Dispellable by you"], order = 4, width = "relative", relWidth = 1 / 3 },
-  canApply = { type = "toggle", name = L["Auras you can apply"], order = 5, width = "relative", relWidth = 1 / 3 },
-  boss = { type = "toggle", name = L["Boss auras"], order = 6, width = "relative", relWidth = 1 / 3 },
-  role = { type = "toggle", name = L["Role auras"], order = 7, width = "relative", relWidth = 1 / 3 },
-  raidInCombat = { type = "toggle", name = L["Shown on raid frames in combat"], order = 8, width = "relative", relWidth = 1 / 3 },
-  raidDispellable = { type = "toggle", name = L["Dispellable by your raid"], order = 9, width = "relative", relWidth = 1 / 3 },
-  nameplateShowAll = { type = "toggle", name = L["Flagged for all nameplates"], order = 10, width = "relative", relWidth = 1 / 3 },
-  nameplateShowPersonal = { type = "toggle", name = L["Flagged for personal nameplate display"], order = 11, width = "relative", relWidth = 1 / 3 },
-  mine = { type = "toggle", name = L["Cast by you or your pet"], order = 12, width = "relative", relWidth = 1 / 3 },
-}
+local debuffCategoryOptions = Client.modern
+  and {
+    crowdControl = { type = "toggle", name = L["Crowd control"], order = 1, width = "relative", relWidth = 1 / 3 },
+    dispellable = { type = "toggle", name = L["Dispellable"], order = 2, width = "relative", relWidth = 1 / 3 },
+    priority = { type = "toggle", name = L["Priority debuffs"], order = 3, width = "relative", relWidth = 1 / 3 },
+    playerDispellable = {
+      type = "toggle",
+      name = L["Dispellable by you"],
+      order = 4,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    canApply = { type = "toggle", name = L["Auras you can apply"], order = 5, width = "relative", relWidth = 1 / 3 },
+    boss = { type = "toggle", name = L["Boss auras"], order = 6, width = "relative", relWidth = 1 / 3 },
+    role = { type = "toggle", name = L["Role auras"], order = 7, width = "relative", relWidth = 1 / 3 },
+    raidInCombat = {
+      type = "toggle",
+      name = L["Shown on raid frames in combat"],
+      order = 8,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    raidDispellable = {
+      type = "toggle",
+      name = L["Dispellable by your raid"],
+      order = 9,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    nameplateShowAll = {
+      type = "toggle",
+      name = L["Flagged for all nameplates"],
+      order = 10,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    nameplateShowPersonal = {
+      type = "toggle",
+      name = L["Flagged for personal nameplate display"],
+      order = 11,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    mine = { type = "toggle", name = L["Cast by you or your pet"], order = 12, width = "relative", relWidth = 1 / 3 },
+  }
 
-local buffCategoryOptions = Client.modern and {
-  defensive = { type = "toggle", name = L["Big defensives"], order = 1, width = "relative", relWidth = 1 / 3 },
-  important = { type = "toggle", name = L["Important auras"], order = 2, width = "relative", relWidth = 1 / 3 },
-  external = { type = "toggle", name = L["External defensives"], order = 3, width = "relative", relWidth = 1 / 3 },
-  dispellable = { type = "toggle", name = L["Dispellable"], order = 4, width = "relative", relWidth = 1 / 3 },
-  stealable = { type = "toggle", name = L["Stealable buffs"], order = 5, width = "relative", relWidth = 1 / 3 },
-  canApply = { type = "toggle", name = L["Auras you can apply"], order = 6, width = "relative", relWidth = 1 / 3 },
-  cancelable = { type = "toggle", name = L["Cancelable buffs"], order = 7, width = "relative", relWidth = 1 / 3 },
-  boss = { type = "toggle", name = L["Boss auras"], order = 8, width = "relative", relWidth = 1 / 3 },
-  role = { type = "toggle", name = L["Role auras"], order = 9, width = "relative", relWidth = 1 / 3 },
-  raidInCombat = { type = "toggle", name = L["Shown on raid frames in combat"], order = 10, width = "relative", relWidth = 1 / 3 },
-  raidDispellable = { type = "toggle", name = L["Dispellable by your raid"], order = 11, width = "relative", relWidth = 1 / 3 },
-  nameplateShowAll = { type = "toggle", name = L["Flagged for all nameplates"], order = 12, width = "relative", relWidth = 1 / 3 },
-  nameplateShowPersonal = { type = "toggle", name = L["Flagged for personal nameplate display"], order = 13, width = "relative", relWidth = 1 / 3 },
-  mine = { type = "toggle", name = L["Cast by you or your pet"], order = 14, width = "relative", relWidth = 1 / 3 },
-}
+local buffCategoryOptions = Client.modern
+  and {
+    defensive = { type = "toggle", name = L["Big defensives"], order = 1, width = "relative", relWidth = 1 / 3 },
+    important = { type = "toggle", name = L["Important auras"], order = 2, width = "relative", relWidth = 1 / 3 },
+    external = { type = "toggle", name = L["External defensives"], order = 3, width = "relative", relWidth = 1 / 3 },
+    dispellable = { type = "toggle", name = L["Dispellable"], order = 4, width = "relative", relWidth = 1 / 3 },
+    stealable = { type = "toggle", name = L["Stealable buffs"], order = 5, width = "relative", relWidth = 1 / 3 },
+    canApply = { type = "toggle", name = L["Auras you can apply"], order = 6, width = "relative", relWidth = 1 / 3 },
+    cancelable = { type = "toggle", name = L["Cancelable buffs"], order = 7, width = "relative", relWidth = 1 / 3 },
+    boss = { type = "toggle", name = L["Boss auras"], order = 8, width = "relative", relWidth = 1 / 3 },
+    role = { type = "toggle", name = L["Role auras"], order = 9, width = "relative", relWidth = 1 / 3 },
+    raidInCombat = {
+      type = "toggle",
+      name = L["Shown on raid frames in combat"],
+      order = 10,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    raidDispellable = {
+      type = "toggle",
+      name = L["Dispellable by your raid"],
+      order = 11,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    nameplateShowAll = {
+      type = "toggle",
+      name = L["Flagged for all nameplates"],
+      order = 12,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    nameplateShowPersonal = {
+      type = "toggle",
+      name = L["Flagged for personal nameplate display"],
+      order = 13,
+      width = "relative",
+      relWidth = 1 / 3,
+    },
+    mine = { type = "toggle", name = L["Cast by you or your pet"], order = 14, width = "relative", relWidth = 1 / 3 },
+  }
 
 local myScale = {
   type = "range",
@@ -81,8 +137,7 @@ local myScale = {
     fPB.db.profile.myScale = (value * 100 - 100) / 100
     Options:Changed()
   end,
-  desc = L
-  [Client.modern and "Multiplies your category scale. At 1.2, a 30-pixel icon becomes 36 pixels." or "Scales your auras from Icon width and Icon height."],
+  desc = L[Client.modern and "Multiplies your category scale. At 1.2, a 30-pixel icon becomes 36 pixels." or "Scales your auras from Icon width and Icon height."],
 }
 
 local priorities = {
@@ -158,8 +213,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 10,
                   step = 1,
-                  desc = L
-                  ["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
+                  desc = L["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.enemyDebuffUnlimited
                   end,
@@ -182,8 +236,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 120,
                   step = 1,
-                  desc = L
-                  ["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
+                  desc = L["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.enemyDebuffNoDurationLimit
                   end,
@@ -225,20 +278,20 @@ fPB.AceConfig = {
                   inline = true,
                   order = 10,
                   disabled = function()
-  return InCombatLockdown() or fPB.db.profile.showDebuffs ~= 6
+                    return InCombatLockdown() or fPB.db.profile.showDebuffs ~= 6
                   end,
                   get = function(info)
-  return fPB.db.profile.enemyDebuffCategories[info[#info]] == true
+                    return fPB.db.profile.enemyDebuffCategories[info[#info]] == true
                   end,
                   set = function(info, value)
-  fPB.db.profile.enemyDebuffCategories[info[#info]] = value
-  Options:Changed()
+                    fPB.db.profile.enemyDebuffCategories[info[#info]] = value
+                    Options:Changed()
                   end,
                   args = debuffCategoryOptions,
                 },
               },
             }
-            or nil,
+          or nil,
         enemyBuffs = Client.modern
             and {
               type = "group",
@@ -254,8 +307,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 10,
                   step = 1,
-                  desc = L
-                  ["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
+                  desc = L["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.enemyBuffUnlimited
                   end,
@@ -278,8 +330,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 120,
                   step = 1,
-                  desc = L
-                  ["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
+                  desc = L["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.enemyBuffNoDurationLimit
                   end,
@@ -360,7 +411,7 @@ fPB.AceConfig = {
                 },
               },
             }
-            or nil,
+          or nil,
         friendlyDebuffs = Client.modern
             and {
               type = "group",
@@ -376,8 +427,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 10,
                   step = 1,
-                  desc = L
-                  ["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
+                  desc = L["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.friendlyDebuffUnlimited
                   end,
@@ -400,8 +450,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 120,
                   step = 1,
-                  desc = L
-                  ["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
+                  desc = L["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.friendlyDebuffNoDurationLimit
                   end,
@@ -474,7 +523,8 @@ fPB.AceConfig = {
                   end,
                   set = function(info, value)
                     local profile = fPB.db.profile
-                    profile.modernFriendlyDebuffs = profile.modernFriendlyDebuffs or { mode = "inherit", categories = {} }
+                    profile.modernFriendlyDebuffs = profile.modernFriendlyDebuffs
+                      or { mode = "inherit", categories = {} }
                     profile.modernFriendlyDebuffs.categories[info[#info]] = value
                     Options:Changed()
                   end,
@@ -482,7 +532,7 @@ fPB.AceConfig = {
                 },
               },
             }
-            or nil,
+          or nil,
         friendlyBuffs = Client.modern
             and {
               type = "group",
@@ -498,8 +548,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 10,
                   step = 1,
-                  desc = L
-                  ["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
+                  desc = L["Each group can display this many icons. Multiple groups can show more icons above one nameplate."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.friendlyBuffUnlimited
                   end,
@@ -522,8 +571,7 @@ fPB.AceConfig = {
                   min = 1,
                   max = 120,
                   step = 1,
-                  desc = L
-                  ["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
+                  desc = L["Uses the full duration, not the time left. Permanent auras are hidden while a limit is set."],
                   disabled = function()
                     return InCombatLockdown() or fPB.db.profile.friendlyBuffNoDurationLimit
                   end,
@@ -565,20 +613,20 @@ fPB.AceConfig = {
                   inline = true,
                   order = 10,
                   disabled = function()
-  return InCombatLockdown() or fPB.db.profile.showBuffs ~= 6
+                    return InCombatLockdown() or fPB.db.profile.showBuffs ~= 6
                   end,
                   get = function(info)
-  return fPB.db.profile.friendlyBuffCategories[info[#info]] == true
+                    return fPB.db.profile.friendlyBuffCategories[info[#info]] == true
                   end,
                   set = function(info, value)
-  fPB.db.profile.friendlyBuffCategories[info[#info]] = value
-  Options:Changed()
+                    fPB.db.profile.friendlyBuffCategories[info[#info]] = value
+                    Options:Changed()
                   end,
                   args = buffCategoryOptions,
                 },
               },
             }
-            or nil,
+          or nil,
         dispelTypes = Client.modern and {
           type = "group",
           name = L["Dispel types"],
@@ -731,7 +779,7 @@ fPB.AceConfig = {
                 showDebuffs = { type = "select", name = L["Show debuffs"], order = 1, width = 1.5, values = modes },
               },
             }
-            or nil,
+          or nil,
         buffsRow = not Client.modern
             and {
               type = "group",
@@ -740,7 +788,7 @@ fPB.AceConfig = {
               inline = true,
               args = { showBuffs = { type = "select", name = L["Show buffs"], order = 1, width = 1.5, values = modes } },
             }
-            or nil,
+          or nil,
         general = {
           type = "group",
           name = L["General"],
@@ -753,8 +801,20 @@ fPB.AceConfig = {
               order = 1,
               inline = true,
               args = {
-                hidePermanent = { type = "toggle", name = L["Hide unlisted permanent auras"], order = 1, width = "relative", relWidth = 1 / 3 },
-                showTooltip = { type = "toggle", name = L["Show tooltip"], order = 2, width = "relative", relWidth = 1 / 3 },
+                hidePermanent = {
+                  type = "toggle",
+                  name = L["Hide unlisted permanent auras"],
+                  order = 1,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
+                showTooltip = {
+                  type = "toggle",
+                  name = L["Show tooltip"],
+                  order = 2,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
                 tooltipInCombat = {
                   type = "toggle",
                   name = L["Allow tooltips in combat"],
@@ -773,10 +833,16 @@ fPB.AceConfig = {
               order = 2,
               inline = true,
               args = {
-                targetOnly = { type = "toggle", name = L["Target only"], order = 1, width = "relative", relWidth = 1 / 3 },
+                targetOnly = {
+                  type = "toggle",
+                  name = L["Target only"],
+                  order = 1,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
                 targetOnlySpacing = not Client.modern
                     and { type = "description", name = "", order = 1.01, width = 0.1 }
-                    or nil,
+                  or nil,
                 notHideOnPersonalResource = not Client.modern and {
                   type = "toggle",
                   name = L["Don't hide buffs on personal resource bar"],
@@ -799,9 +865,27 @@ fPB.AceConfig = {
               order = 1,
               inline = true,
               args = {
-                showOnEnemy = { type = "toggle", name = L["Show on enemies"], order = 1, width = "relative", relWidth = 1 / 3 },
-                showOnFriend = { type = "toggle", name = L["Show on allies"], order = 2, width = "relative", relWidth = 1 / 3 },
-                showOnNeutral = { type = "toggle", name = L["Show on neutral units"], order = 3, width = "relative", relWidth = 1 / 3 },
+                showOnEnemy = {
+                  type = "toggle",
+                  name = L["Show on enemies"],
+                  order = 1,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
+                showOnFriend = {
+                  type = "toggle",
+                  name = L["Show on allies"],
+                  order = 2,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
+                showOnNeutral = {
+                  type = "toggle",
+                  name = L["Show on neutral units"],
+                  order = 3,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
               },
             },
             types = {
@@ -810,9 +894,27 @@ fPB.AceConfig = {
               order = 2,
               inline = true,
               args = {
-                showOnPlayers = { type = "toggle", name = L["Show on players"], order = 1, width = "relative", relWidth = 1 / 3 },
-                showOnPets = { type = "toggle", name = L["Show on pets"], order = 2, width = "relative", relWidth = 1 / 3 },
-                showOnNPC = { type = "toggle", name = L["Show on NPCs"], order = 3, width = "relative", relWidth = 1 / 3 },
+                showOnPlayers = {
+                  type = "toggle",
+                  name = L["Show on players"],
+                  order = 1,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
+                showOnPets = {
+                  type = "toggle",
+                  name = L["Show on pets"],
+                  order = 2,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
+                showOnNPC = {
+                  type = "toggle",
+                  name = L["Show on NPCs"],
+                  order = 3,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
               },
             },
           },
@@ -829,8 +931,20 @@ fPB.AceConfig = {
               order = 1,
               inline = true,
               args = {
-                showOnlyInCombat = { type = "toggle", name = L["Show only in combat"], order = 1, width = "relative", relWidth = 1 / 3 },
-                showUnitInCombat = { type = "toggle", name = L["Show only on units in combat"], order = 2, width = "relative", relWidth = 1 / 3 },
+                showOnlyInCombat = {
+                  type = "toggle",
+                  name = L["Show only in combat"],
+                  order = 1,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
+                showUnitInCombat = {
+                  type = "toggle",
+                  name = L["Show only on units in combat"],
+                  order = 2,
+                  width = "relative",
+                  relWidth = 1 / 3,
+                },
               },
             },
           },
@@ -1056,8 +1170,7 @@ fPB.AceConfig = {
                       min = 0.1,
                       max = 5,
                       step = 0.05,
-                      desc = L
-                      ["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
+                      desc = L["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
                     },
                     enemyDebuffScaleSpacing = { type = "description", name = "", order = 2.01, width = 0.1 },
                     enemyBuffScale = {
@@ -1068,12 +1181,11 @@ fPB.AceConfig = {
                       min = 0.1,
                       max = 5,
                       step = 0.05,
-                      desc = L
-                      ["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
+                      desc = L["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
                     },
                   },
                 }
-                or nil,
+              or nil,
             second = Client.modern
                 and {
                   type = "group",
@@ -1089,8 +1201,7 @@ fPB.AceConfig = {
                       min = 0.1,
                       max = 5,
                       step = 0.05,
-                      desc = L
-                      ["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
+                      desc = L["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
                     },
                     friendlyDebuffScaleSpacing = { type = "description", name = "", order = 1.01, width = 0.1 },
                     friendlyBuffScale = {
@@ -1101,12 +1212,11 @@ fPB.AceConfig = {
                       min = 0.1,
                       max = 5,
                       step = 0.05,
-                      desc = L
-                      ["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
+                      desc = L["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."],
                     },
                   },
                 }
-                or nil,
+              or nil,
           },
         },
         borders = {
@@ -1280,10 +1390,10 @@ fPB.AceConfig = {
               desc = Client.modern and L["Larger icons take more room. Rows grow upward."] or nil,
             },
             buffPerLineSpacing = not Client.modern and { type = "description", name = "", order = 1.01, width = 0.1 }
-                or nil,
+              or nil,
             numLines = not Client.modern
                 and { type = "range", name = L["Maximum rows"], order = 2, width = 1.5, min = 1, max = 20, step = 1 }
-                or nil,
+              or nil,
           },
         },
         spacing = {
@@ -1365,7 +1475,7 @@ fPB.AceConfig = {
               inline = true,
               args = { modernSortReverse = { type = "toggle", name = L["Reverse sorting"], order = 2, width = 1.5 } },
             }
-            or nil,
+          or nil,
         groups = Client.modern and {
           type = "group",
           name = "",
@@ -1628,7 +1738,7 @@ fPB.AceConfig = {
           end,
           disabled = function()
             return not Blizzard:CanSetCVar("nameplateShowDebuffsOnFriendly")
-                or Client.modern and fPB.db.profile.hideBlizzardAuras
+              or Client.modern and fPB.db.profile.hideBlizzardAuras
           end,
         },
         blizzardCountdown = {
@@ -1700,7 +1810,7 @@ fPB.AceConfig = {
         } or nil,
         fixNames = not Client.modern
             and { type = "toggle", name = L["Fix nameplates without names"], order = 6, width = 1.5 }
-            or nil,
+          or nil,
         showSpellIDRow = not Client.modern
             and {
               type = "group",
@@ -1711,7 +1821,7 @@ fPB.AceConfig = {
                 showSpellID = { type = "toggle", name = L["Show spell ID in tooltips"], order = 1, width = 1.5 },
               },
             }
-            or nil,
+          or nil,
       },
     },
     profiles = ProfileOptions,
