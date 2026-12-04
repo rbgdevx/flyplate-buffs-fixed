@@ -2,10 +2,10 @@
 
 ## [v12.1.7.1](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.7.1) (2026-12-04)
 
-- Added a shared dispel type filter and category choices for friendly and enemy auras
-- Added icon scales for each category and a multiplier for your own auras
+- Added a shared dispel types filter option
+- Added icon scales for each category
 - Reorganized the Display settings
-- Added the option to test animated aura icons on real nameplates
+- Added the option to test animated aura icons on nameplates
 - Updating toc
 
 ## [v12.1.5.6](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.6) (2026-11-28)
