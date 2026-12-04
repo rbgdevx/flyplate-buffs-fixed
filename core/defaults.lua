@@ -56,7 +56,16 @@ local Defaults = {
     enemyBuffScale = 1,
     friendlyDebuffScale = 1,
     friendlyBuffScale = 1,
-    dispelTypes = { all = true },
+    dispelTypes = {
+      all = true,
+      Magic = false,
+      Curse = false,
+      Disease = false,
+      Poison = false,
+      Enrage = false,
+      Bleed = false,
+      noDispelType = false,
+    },
     cropTexture = true,
 
     buffAnchorPoint = "BOTTOM",
