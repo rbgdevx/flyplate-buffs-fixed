@@ -3,6 +3,7 @@ local addonName, fPB = ...
 local ipairs = ipairs
 local CreateFrame = CreateFrame
 local Enum = Enum
+local InCombatLockdown = InCombatLockdown
 local SlashCmdList = SlashCmdList
 local _G = _G
 
@@ -10,8 +11,10 @@ local Blizzard = fPB.Blizzard
 local Client = fPB.Client
 local Database = fPB.Database
 local Fonts = fPB.Fonts
+local NameplateTest = fPB.NameplateTest
 local Options = fPB.Options
 local Runtime = fPB.Runtime
+local SpellOptions = fPB.SpellOptions
 local Settings = fPB.Settings
 local Tooltips = fPB.Tooltips
 
@@ -28,6 +31,7 @@ local function profileChanged()
     return
   end
   Options.selectedSpell = nil
+  SpellOptions:RefreshList()
   settingsChanged()
   Options:Refresh()
 end
@@ -95,6 +99,7 @@ local function onEvent(_, event, unit, update)
     end
     Options:Refresh()
   elseif event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" then
+    NameplateTest:UpdateRestrictions(event == "PLAYER_ENTERING_WORLD" and InCombatLockdown())
     if Settings.pending then
       Settings:Apply()
     elseif Settings.ready then
@@ -104,6 +109,7 @@ local function onEvent(_, event, unit, update)
     Options:UpdateCombatState()
     Options:Refresh()
   elseif event == "PLAYER_REGEN_DISABLED" then
+    NameplateTest:UpdateRestrictions(true)
     Options:UpdateCombatState()
     if Settings.ready then
       Runtime:RefreshUnits()

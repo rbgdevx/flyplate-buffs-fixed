@@ -31,7 +31,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
     },
   })
   H.equal(ns.Database:GetCurrentProfile(), "Raid", "profile on " .. interface)
-  H.equal(ns.db.profile.myScale, 1.45)
+  H.equal(ns.db.profile.myScale, 0.45)
   H.equal(ns.db.profile.Spells[970].scale, 1.7)
   H.equal(ns.db.profile.Spells[642].scale, 1, "a saved scale overrides the built-in spell size")
   H.equal(ns.db.profile.Spells[970].checkID, true)
@@ -75,11 +75,21 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   H.equal(ns.db.profile.Spells[594].scale, previous.scale)
   ns.Database:SetProfile("Other")
   ns.Database:CopyProfile("Raid")
-  H.equal(ns.db.profile.myScale, 1.45)
+  H.equal(ns.db.profile.myScale, 0.45)
   ns.Database:ResetProfile()
-  H.equal(ns.db.profile.myScale, 1)
+  H.equal(ns.db.profile.myScale, 0.2)
   assert(next(ns.db.profile.ignoredDefaultSpells) == nil)
   print("Profile and AceConfig compatibility:", interface)
+end
+
+for _, version in ipairs({ 3, 4 }) do
+  local _, loaded =
+    boot(120100, { version = version, profiles = { Default = { myScale = 0.45 }, Other = { myScale = 1.2 } } })
+  loaded.Database:Save()
+  local _, restored = boot(120100, loaded.db.sv)
+  H.equal(restored.db.sv.version, version)
+  H.equal(restored.db.profile.myScale, 0.45)
+  H.equal(restored.db.sv.profiles.Other.myScale, 1.2)
 end
 
 local state, ns = boot(16001, {

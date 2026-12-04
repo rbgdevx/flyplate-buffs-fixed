@@ -180,6 +180,9 @@ local function createButton(scene)
   else
     button = Icons:Create(scene.block)
   end
+  if not scene.viewport then
+    return button
+  end
   button.IconHit =
     hitRegion(scene, button, button, "auras", "Click to open Position. Scroll to zoom; right-drag to pan.")
   button.DurationHit =
@@ -266,16 +269,13 @@ local function buildGroups(profile, selected, more)
   local rule = selected and not profile.ignoredDefaultSpells[selected] and profile.Spells[selected]
   local records = {}
   if rule then
-    local friendly = Client.modern and rule.show == 4
-    local sample = {
-      id = rule.spellID or selected,
-      time = 4.8,
-      total = 8,
-      stacks = 5,
-      color = friendly and "Buff" or "Magic",
-      category = Client.modern and (friendly and "friendlyBuff" or "enemyDebuff") or nil,
-    }
-    records[1] = record(profile, sample, rule, rule.show == 2, 1)
+    records[1] = record(
+      profile,
+      { id = rule.spellID or selected, time = 4.8, total = 8, stacks = 5, color = "Magic" },
+      rule,
+      false,
+      1
+    )
   else
     for index = 1, more and 12 or 6 do
       local sample = samples[(index - 1) % 6 + 1]
@@ -297,7 +297,7 @@ local function buildGroups(profile, selected, more)
     if
       not category
       or (rule and not respect)
-      or ModernRules:MatchesDispelType(profile, category, entry.aura.dispelName, entry.sample.dispelKnown)
+      or ModernRules:MatchesDispelType(profile, entry.aura.dispelName, entry.sample.dispelKnown)
     then
       local group = sampleGroup(profile, entry, rule ~= nil, groups, indexed)
       group.records[#group.records + 1] = entry
@@ -337,9 +337,11 @@ local function apply(scene, button, entry)
   end
 
   button.sample = entry.sample
-  button.DurationHit:SetShown(profile.showDuration)
-  button.StackHit:SetShown(entry.sample.stacks > 1)
-  button.CountdownHit:SetShown(profile.showStdCooldown)
+  if scene.viewport then
+    button.DurationHit:SetShown(profile.showDuration)
+    button.StackHit:SetShown(entry.sample.stacks > 1)
+    button.CountdownHit:SetShown(profile.showStdCooldown)
+  end
   timing(scene, button, GetTime(), true)
   button:Show()
 end
@@ -356,10 +358,20 @@ local function center(scene)
   PreviewViewport:Center(scene.viewport, (left + right) / 2, (bottom + top) / 2)
 end
 
-function PreviewScene:Refresh(scene, profile, selected, more, animate)
-  scene.profile, scene.appearance, scene.animate = profile, Appearance:Build(profile), animate
+function PreviewScene:BuildSamples(profile, selected, more, animate)
+  return {
+    profile = profile,
+    appearance = Appearance:Build(profile),
+    groups = buildGroups(profile, selected, more),
+    animate = animate,
+  }
+end
+
+function PreviewScene:Refresh(scene, sampleSet)
+  local profile = sampleSet.profile
+  scene.profile, scene.appearance, scene.animate = profile, sampleSet.appearance, sampleSet.animate
   local count, flowGroups = 0, {}
-  for _, group in ipairs(buildGroups(profile, selected, more)) do
+  for _, group in ipairs(sampleSet.groups) do
     local elements = {}
     local limit = Client.modern and group.maximum or profile.buffPerLine * profile.numLines
     for index = 1, mmin(#group.records, limit) do
@@ -396,7 +408,9 @@ function PreviewScene:Refresh(scene, profile, selected, more, animate)
   else
     Layout:Arrange(scene.block, scene.buttons, count, profile, scene.plate)
   end
-  center(scene)
+  if scene.viewport then
+    center(scene)
+  end
 end
 
 function PreviewScene:Animate(scene, elapsed)
@@ -412,11 +426,15 @@ function PreviewScene:Animate(scene, elapsed)
   end
 end
 
-function PreviewScene:Create(parent)
+function PreviewScene:Create(parent, plate)
   local scene = { buttons = {}, started = GetTime(), elapsed = 0 }
-  scene.viewport = PreviewViewport:Create(parent)
-  scene.plate = PreviewNameplate:Create(scene.viewport.scene)
-  scene.block = CreateFrame("Frame", nil, scene.plate)
+  if plate then
+    scene.plate = Client.modern and plate or plate.UnitFrame or plate
+  else
+    scene.viewport = PreviewViewport:Create(parent)
+    scene.plate = PreviewNameplate:Create(scene.viewport.scene)
+  end
+  scene.block = CreateFrame("Frame", nil, plate or scene.plate)
   if Client.modern then
     scene.layout = CreateFlowLayout()
     scene.layout:SetAnchorPoint("BOTTOMLEFT")

@@ -71,7 +71,7 @@ local function included(groups, id, mine)
 end
 local state, ns = boot(16001)
 local p = ns.db.profile
-p.enemyDebuffScale, p.myScale = 1.5, 1.2
+p.enemyDebuffScale, p.myScale = 1.5, 0.2
 H.equal(ns.Appearance:Spell(p, nil, false, "enemyDebuff").scale, 1.5)
 assert(math.abs(ns.Appearance:Spell(p, nil, true, "enemyDebuff").scale - 1.8) < 0.0001)
 H.equal(ns.Appearance:Spell(p, { scale = 2 }, true, "enemyDebuff").scale, 2)
@@ -121,12 +121,31 @@ for _, interface in ipairs({ 120100, 16001 }) do
   profile.Spells = {}
   profile.ignoredDefaultSpells = {}
   profile.showDebuffs, profile.showBuffs = 1, 5
-  profile.enemyDebuffDispelTypes = { all = false, Magic = true }
+  profile.dispelTypes = { all = false, Magic = true }
   addon.SpellRules:Rebuild(profile)
   local groups = addon.ModernRules:Build(profile, false)
   local unlisted = groups[#groups]
   assert(unlisted.candidates.includeDispelTypes.Magic)
-  profile.enemyDebuffDispelTypes = { all = false, noDispelType = true }
+  profile.showBuffs = 1
+  profile.modernEnemyBuffs = { mode = "categories", categories = { defensive = true } }
+  for _, friendly in ipairs({ false, true }) do
+    local helpful, harmful = false, false
+    for _, group in ipairs(addon.ModernRules:Build(profile, friendly)) do
+      if not group.exact then
+        assert(group.candidates.includeDispelTypes.Magic)
+        if group.filter:match("^HELPFUL") then
+          helpful = true
+          assert(friendly or group.filter:find("BIG_DEFENSIVE", 1, true))
+        else
+          harmful = true
+        end
+      end
+    end
+    assert(helpful and harmful)
+  end
+  profile.showBuffs = 5
+  profile.modernEnemyBuffs = { mode = "inherit" }
+  profile.dispelTypes = { all = false, noDispelType = true }
   groups = addon.ModernRules:Build(profile, false)
   unlisted = groups[#groups]
   assert(unlisted.candidates.excludeDispelTypes.Magic)
@@ -144,9 +163,12 @@ for _, interface in ipairs({ 120100, 16001 }) do
 end
 
 for _, interface in ipairs({ 120100, 16001 }) do
-  local _, addon = boot(interface)
+  local fixture, addon = boot(interface)
   local profile = addon.db.profile
-  profile.Spells = { [118] = { spellID = 118, show = 1 } }
+  profile.Spells = {
+    [118] = { spellID = 118, show = 1 },
+    [970] = { spellID = 970, show = 3, checkID = true },
+  }
   profile.showDebuffs, profile.showBuffs = 2, 2
   profile.modernEnemyBuffs, profile.modernFriendlyDebuffs = { mode = "none" }, { mode = "none" }
   addon.SpellRules:Rebuild(profile)
@@ -154,25 +176,57 @@ for _, interface in ipairs({ 120100, 16001 }) do
     local category = friendly and "friendlyBuffCategories" or "enemyDebuffCategories"
     local key = friendly and "defensive" or "crowdControl"
     local filter = friendly and "BIG_DEFENSIVE" or "CROWD_CONTROL"
-    local original = addon.ModernRules:Build(profile, friendly)
-    for _, group in ipairs(original) do
-      assert(not group.filter:find("|!" .. filter, 1, true), "new category defaults preserve visibility")
-    end
+    local mode = friendly and "showBuffs" or "showDebuffs"
     profile[category][key] = false
-    local updated = addon.ModernRules:Build(profile, friendly)
-    local listed, unlisted = false, false
-    for _, group in ipairs(updated) do
-      if group.candidates.includeSpellIDs then
-        assert(not group.filter:find("|!" .. filter, 1, true), "listed spell bypasses category exclusion")
-        assert(group.candidates.includeSpellIDs[118])
-        listed = true
-      else
-        assert(group.filter:find("|!" .. filter, 1, true), "unlisted auras use the category exclusion")
-        assert(group.candidates.excludeSpellIDs[118])
-        unlisted = true
+    for _, group in ipairs(addon.ModernRules:Build(profile, friendly)) do
+      assert(not group.filter:find("|!" .. filter, 1, true), "category choices only affect Selected categories")
+    end
+    profile[category] = {}
+    profile[mode] = 6
+    local listed = addon.ModernRules:Build(profile, friendly)
+    assert(included(listed, 118, true) and included(listed, 118, false))
+    assert(not included(listed, 970, true) and not included(listed, 970, false))
+    for _, group in ipairs(listed) do
+      assert(group.exact, "empty categories show only allowed listed spells")
+    end
+    local options = fixture.registry:GetOptionsTable("flyPlateBuffsFixed")("dialog", "Test-1.0")
+    local toggles = options.args.display.args[friendly and "friendlyBuffs" or "enemyDebuffs"].args.categories.args
+    for choice in pairs(toggles) do
+      profile[category][choice] = true
+      local groups = addon.ModernRules:Build(profile, friendly)
+      H.equal(#groups, #listed + (choice == "mine" and 1 or 2), choice)
+      for _, group in ipairs(groups) do
+        if not group.exact then
+          assert(group.candidates.excludeSpellIDs[118], "a listed spell cannot appear twice")
+          assert(group.candidates.excludeSpellIDs[970], "a selected category cannot show a Never rule")
+        end
+      end
+      profile[category][choice] = nil
+    end
+    profile[category][key], profile[category].boss = true, true
+    local groups = addon.ModernRules:Build(profile, friendly)
+    H.equal(#groups, #listed + 4)
+    for _, group in ipairs(groups) do
+      if group.candidates.isBossAura then
+        assert(group.filter:find("|!" .. filter, 1, true), "a matching boss aura appears once")
+      elseif not group.exact then
+        assert(group.filter:find("|" .. filter, 1, true))
       end
     end
-    assert(listed and unlisted)
+    local broadKey = friendly and "modernEnemyBuffs" or "modernFriendlyDebuffs"
+    profile[broadKey].mode = "inherit"
+    local inherited = addon.ModernRules:Build(profile, not friendly)
+    local matched = 0
+    for _, group in ipairs(inherited) do
+      if group.filter:match("^" .. (friendly and "HELPFUL" or "HARMFUL")) then
+        assert(group.filter:find(filter, 1, true))
+        assert(not group.candidates.excludeSpellIDs, "inheriting categories does not inherit the spell list")
+        matched = matched + 1
+      end
+    end
+    H.equal(matched, 4)
+    profile[broadKey].mode = "none"
+    profile[mode] = 2
   end
-  print("Listed spells bypass category exclusions:", interface)
+  print("Selected categories, overlapping matches, inheritance and other show modes:", interface)
 end

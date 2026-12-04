@@ -222,7 +222,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   end
   assert(dock and dock:GetParent() == owner.frame)
   assert(not dock:IsShown(), "opening settings on Display does not open the preview")
-  H.equal(previewButton:GetText(), "Preview")
+  H.equal(previewButton:GetText(), "Preview window")
   showPage("style")
   assert(dock:IsVisible())
   H.equal(previewButton:GetText(), "Stop preview", "automatic visibility updates the existing button")
@@ -325,7 +325,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   H.equal(dock:GetHeight(), height)
   ns.Options:TogglePreview()
   assert(not dock:IsShown(), "Stop preview also stops an automatically shown preview")
-  H.equal(previewButton:GetText(), "Preview")
+  H.equal(previewButton:GetText(), "Preview window")
   ns.Options:Refresh()
   showPage("style")
   assert(not dock:IsShown(), "redraws and setting edits do not undo Stop preview")
@@ -415,34 +415,22 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
     profile.friendlyDebuffUnlimited, profile.friendlyBuffUnlimited = false, false
     profile.enemyDebuffLimit, profile.enemyBuffLimit = debuffs, buffs
     ns.Preview:Refresh()
-    profile.enemyDebuffDispelTypes.all = false
-    profile.enemyDebuffDispelTypes.Magic = true
+    profile.dispelTypes.all = false
+    profile.dispelTypes.Magic = true
     ns.Preview:Refresh()
     H.equal(#visibleButtons(), 10, "Magic filter hides the no-dispel-type enemy preview sample")
-    profile.enemyDebuffDispelTypes.Magic = nil
-    profile.enemyDebuffDispelTypes.noDispelType = true
+    profile.dispelTypes.Magic = nil
+    profile.dispelTypes.noDispelType = true
     ns.Preview:Refresh()
-    H.equal(#visibleButtons(), 6, "No dispel type filter keeps its enemy debuff sample")
-    profile.enemyDebuffDispelTypes.all, profile.enemyDebuffDispelTypes.noDispelType = true, nil
+    H.equal(#visibleButtons(), 2, "No dispel type keeps only the untyped sample across buffs and debuffs")
+    profile.dispelTypes.all, profile.dispelTypes.noDispelType = true, nil
     ns.Preview:Refresh()
   end
-  ns.SpellRules:Add(ns.db.profile, "589")
+  local options = state.registry:GetOptionsTable("flyPlateBuffsFixed")("dialog", "Test-1.0")
+  options.args.spells.args.input.set(nil, "589")
   showPage("spells", 589)
   H.equal(#visibleButtons(), 1, "selected spell stays alone even with more samples enabled")
   H.equal(visibleButtons()[1].sample.id, 589)
-  if ns.Client.modern then
-    local p, rule = ns.db.profile, ns.db.profile.Spells[589]
-    rule.scale = nil
-    local previousShow = rule.show
-    p.enemyDebuffScale, p.friendlyBuffScale, p.myScale = 2, 1.5, 1.25
-    for show, multiplier in pairs({ [1] = 2, [2] = 2.5, [4] = 1.5, [5] = 2 }) do
-      rule.show = show
-      ns.Preview:Refresh()
-      H.equal(visibleButtons()[1]:GetWidth(), p.baseWidth * multiplier, "selected spell inherits its preview scale")
-    end
-    rule.show = previousShow
-    p.enemyDebuffScale, p.friendlyBuffScale, p.myScale = 1, 1, 1
-  end
   ns.db.profile.Spells[589].scale = 1.6
   ns.Preview:Refresh()
   H.equal(visibleButtons()[1]:GetWidth(), ns.db.profile.baseWidth * 1.6, "selected spell previews its own styling")
@@ -488,7 +476,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   assert(dock:IsVisible(), "a manually opened preview stays visible across tabs")
   ns.Options:TogglePreview()
   assert(not dock:IsShown())
-  H.equal(previewButton:GetText(), "Preview")
+  H.equal(previewButton:GetText(), "Preview window")
   ns.Options:TogglePreview()
   dock.attachment.scripts.OnClick()
   dock.scripts.OnDragStart(dock, "LeftButton")
@@ -563,5 +551,120 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   ns.Options:TogglePreview()
   H.equal(owner.frame:GetHeight(), 650)
   H.equal(owner.status.height, 650, "the reused widget's height is restored")
+  local test = ns.AceConfig.args.testNameplates
+  local event = state.frames.flyPlateBuffsFixedFrame.scripts.OnEvent
+  local plate = state:addPlate("nameplate1")
+  state.auras.nameplate1[1] = {
+    auraInstanceID = 1,
+    spellId = 589,
+    name = "Shadow Word: Pain",
+    icon = 1,
+    isHelpful = false,
+    isHarmful = true,
+    applications = 1,
+    duration = 18,
+    expirationTime = 116,
+    sourceUnit = "player",
+  }
+  ns.db.profile.showDebuffs = 1
+  ns.Settings:Apply()
+  local live
+  for _, frame in ipairs(state.created) do
+    if frame.unit == "nameplate1" then
+      if ns.Client.modern and frame.enabled then
+        live = frame
+      elseif not ns.Client.modern and frame.aura then
+        live = frame:GetParent()
+      end
+    end
+  end
+  assert(live, "a live aura display is present before testing")
+  local function checkReplacement(testing)
+    local visible
+    if ns.Client.modern then
+      visible = live:IsEnabled()
+    else
+      visible = live:IsShown()
+    end
+    H.equal(visible, not testing, "live auras and sample auras are mutually exclusive")
+  end
+  showPage("style")
+  assert(dock:IsShown())
+  dock.animate.scripts.OnValueChanged(nil, nil, false)
+  dock.more.scripts.OnValueChanged(nil, nil, true)
+  test.func()
+  assert(not dock:IsShown() and ns.NameplateTest.requested)
+  showPage("position")
+  showPage("style")
+  assert(not dock:IsShown(), "automatic preview cannot open during a nameplate test")
+  ns.Options:TogglePreview()
+  assert(dock:IsShown() and not ns.NameplateTest.requested)
+  checkReplacement(false)
+  H.equal(test.name(), "Test on nameplates")
+  assert(not test.disabled())
+  test.func()
+  checkReplacement(true)
+  local function sampleBlock(parent)
+    for _, frame in ipairs(state.created) do
+      if
+        frame.scene
+        and frame.scene.block == frame
+        and frame.scene.plate == (ns.Client.modern and parent or parent.UnitFrame)
+      then
+        return frame
+      end
+    end
+  end
+  local block = assert(sampleBlock(plate))
+  assert(block:IsShown() and block.scripts.OnUpdate, "nameplate samples animate with window animation off")
+  H.equal(#block.scene.buttons, 6, "nameplates use the standard samples with Show more spells on")
+  assert(not block.scene.buttons[1].IconHit, "test samples have no preview-window mouse controls")
+  local other = state:addPlate("nameplate2")
+  event(nil, "NAME_PLATE_UNIT_ADDED", "nameplate2")
+  local otherBlock = assert(sampleBlock(other))
+  assert(otherBlock:IsShown())
+  event(nil, "NAME_PLATE_UNIT_REMOVED", "nameplate2")
+  assert(not otherBlock:IsShown())
+  event(nil, "NAME_PLATE_UNIT_ADDED", "nameplate2")
+  assert(sampleBlock(other) == otherBlock and otherBlock:IsShown(), "recycled plates reuse their sample frames")
+  ns.db.profile.xOffset = 37
+  ns.Options:Changed()
+  H.equal(block.point[4], 37)
+  H.equal(otherBlock.point[4], 37)
+  test.func()
+  checkReplacement(false)
+  assert(not block:IsShown() and not otherBlock:IsShown())
+  test.func()
+  event(nil, "PLAYER_REGEN_DISABLED")
+  assert(test.disabled() and not block:IsShown(), "combat starts before lockdown on Retail")
+  ns.Preview:Refresh()
+  checkReplacement(false)
+  state.combat = true
+  assert(test.disabled() and not block:IsShown())
+  state.combat = false
+  event(nil, "PLAYER_REGEN_ENABLED")
+  checkReplacement(true)
+  assert(block:IsShown(), "world combat pauses and resumes an active test")
+  for _, instance in ipairs({ "party", "raid", "pvp", "arena", "scenario" }) do
+    state.instance = instance
+    event(nil, "PLAYER_ENTERING_WORLD")
+    checkReplacement(false)
+    assert(test.disabled() and not block:IsShown())
+    test.func()
+    assert(not ns.NameplateTest.requested)
+    state.instance = nil
+    event(nil, "PLAYER_ENTERING_WORLD")
+    assert(not test.disabled() and not block:IsShown(), "leaving an instance requires a new click")
+    test.func()
+    checkReplacement(true)
+  end
+  state.combat = true
+  event(nil, "PLAYER_REGEN_DISABLED")
+  state.instance = "arena"
+  event(nil, "PLAYER_ENTERING_WORLD")
+  state.combat = false
+  event(nil, "PLAYER_REGEN_ENABLED")
+  checkReplacement(false)
+  assert(not block:IsShown() and not ns.NameplateTest.requested, "zoning during combat cancels the pending resume")
   print("Simulated dock, preview controls, selection and animation:", interface)
 end

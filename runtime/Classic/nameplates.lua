@@ -54,6 +54,11 @@ local function render(state)
 end
 
 local function reconcile(state, snapshot)
+  if Runtime.testNameplate then
+    clear(state)
+    Runtime.testNameplate(state.plate, true)
+    return
+  end
   cancel(state)
   if not Units:IsAllowed(state.unit, profile) then
     clear(state)
@@ -123,6 +128,9 @@ end
 function Runtime:RemoveUnit(unit)
   local state = units[unit]
   if state then
+    if Runtime.testNameplate then
+      Runtime.testNameplate(state.plate, false)
+    end
     clear(state)
     state.unit, units[unit] = nil, nil
   end
@@ -130,7 +138,7 @@ end
 
 function Runtime:UpdateAuras(unit, update)
   local state = units[unit]
-  if not state then
+  if not state or Runtime.testNameplate then
     return
   end
   if not Units:IsAllowed(unit, profile) then

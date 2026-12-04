@@ -40,6 +40,10 @@ local function update(display, unit)
     end
     desired.frame:SetUnit(unit)
   end
+  if Runtime.testNameplate then
+    Runtime.testNameplate(display.plate, true)
+    desired = nil
+  end
   disable(display, desired)
 end
 
@@ -63,6 +67,9 @@ end
 function Runtime:RemoveUnit(unit)
   local display = units[unit]
   if display then
+    if Runtime.testNameplate then
+      Runtime.testNameplate(display.plate, false)
+    end
     disable(display)
     display.unit, units[unit] = nil, nil
   end

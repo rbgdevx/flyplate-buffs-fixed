@@ -118,7 +118,6 @@ local function removeUnrequestedSettings(profile)
 end
 
 local function migrateScale(profile)
-  profile.myScale = (profile.myScale or 0.2) + 1
   for key, rule in pairs(profile.Spells or {}) do
     local default = Defaults.profile.Spells[key]
     if rule.scale == 1 and (not default or not default.scale) then
@@ -154,7 +153,6 @@ function Database:Initialize(onChanged)
   Database:Migrate(saved)
   saved.profiles = saved.profiles or {}
   saved.profileKeys = saved.profileKeys or {}
-  saved.version = 3
   _G.flyPlateBuffsFixedDB = saved
   fPB.db = { sv = saved }
   characterKey = getCharacterKey()

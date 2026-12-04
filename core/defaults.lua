@@ -51,15 +51,12 @@ local Defaults = {
 
     baseWidth = 24,
     baseHeight = 24,
-    myScale = 1,
+    myScale = 0.2,
     enemyDebuffScale = 1,
     enemyBuffScale = 1,
     friendlyDebuffScale = 1,
     friendlyBuffScale = 1,
-    enemyDebuffDispelTypes = { all = true },
-    enemyBuffDispelTypes = { all = true },
-    friendlyDebuffDispelTypes = { all = true },
-    friendlyBuffDispelTypes = { all = true },
+    dispelTypes = { all = true },
     cropTexture = true,
 
     buffAnchorPoint = "BOTTOM",

@@ -314,6 +314,9 @@ function Helpers.environment(interface, saved)
   env.IsLoggedIn = function()
     return state.loggedIn
   end
+  env.IsInInstance = function()
+    return state.instance ~= nil, state.instance or "none"
+  end
   env.InCombatLockdown = function()
     return state.combat
   end
@@ -590,6 +593,7 @@ function Helpers.environment(interface, saved)
   end
   function media.RegisterCallback() end
   local gui = env.LibStub:NewLibrary("AceGUI-3.0", 999)
+  function gui:RegisterLayout() end
   function gui:RegisterWidgetType() end
   function gui:Create()
     local widget = frame()

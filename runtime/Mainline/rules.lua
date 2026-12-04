@@ -24,6 +24,17 @@ local categories = {
   { key = "crowdControl", name = "Crowd control", filter = "CROWD_CONTROL", harmful = true },
   { key = "dispellable", name = "Dispellable", filter = "DISPELLABLE", helpful = true, harmful = true },
   { key = "stealable", name = "Stealable buffs", candidate = "isStealable", helpful = true },
+  { key = "priority", candidate = "isPriorityAura", harmful = true },
+  { key = "playerDispellable", filter = "RAID", harmful = true },
+  { key = "canApply", candidate = "canApplyAura", harmful = true, helpful = true },
+  { key = "cancelable", filter = "CANCELABLE", helpful = true },
+  { key = "boss", candidate = "isBossAura", harmful = true, helpful = true },
+  { key = "role", candidate = "isRoleAura", harmful = true, helpful = true },
+  { key = "raidInCombat", filter = "RAID_IN_COMBAT", harmful = true, helpful = true },
+  { key = "raidDispellable", filter = "RAID_PLAYER_DISPELLABLE", harmful = true, helpful = true },
+  { key = "nameplateShowAll", candidate = "nameplateShowAll", harmful = true, helpful = true },
+  { key = "nameplateShowPersonal", candidate = "nameplateShowPersonal", harmful = true, helpful = true },
+  { key = "mine", candidate = "isFromPlayerOrPlayerPet", harmful = true, helpful = true },
 }
 local visibleDispelTypes = Client.forever and { Magic = true, Curse = true, Disease = true, Poison = true }
   or { Magic = true, Curse = true, Disease = true, Poison = true, Enrage = true, Bleed = true }
@@ -97,16 +108,16 @@ local function applyDispelFilter(candidates, settings)
   return candidates
 end
 
-local function dispelCandidates(profile, category)
-  return applyDispelFilter({}, profile[category .. "DispelTypes"])
+local function dispelCandidates(profile)
+  return applyDispelFilter({}, profile.dispelTypes)
 end
 
-local function dispelFilterActive(profile, category)
-  return profile[category .. "DispelTypes"].all == false
+local function dispelFilterActive(profile)
+  return profile.dispelTypes.all == false
 end
 
-function ModernRules:MatchesDispelType(profile, category, dispelName, known)
-  local settings = profile[category .. "DispelTypes"]
+function ModernRules:MatchesDispelType(profile, dispelName, known)
+  local settings = profile.dispelTypes
   if not known or settings.all ~= false then
     return true
   end
@@ -116,14 +127,24 @@ function ModernRules:MatchesDispelType(profile, category, dispelName, known)
   return visibleDispelTypes[dispelName] and settings[dispelName] == true
 end
 
-local function unlistedFilter(profile, friendly, filter)
-  local categorySettings = profile[friendly and "friendlyBuffCategories" or "enemyDebuffCategories"]
-  for _, category in ipairs(categories) do
-    if categorySettings and categorySettings[category.key] == false and category.filter then
-      filter = filter .. "|!" .. category.filter
+local function addCategories(groups, profile, selected, helpful, category, excludedSpellIDs)
+  local filter = helpful and "HELPFUL" or "HARMFUL"
+  local excluded, excludedCandidates = "", { excludeSpellIDs = excludedSpellIDs }
+  for _, categoryDefinition in ipairs(categories) do
+    if categoryDefinition[helpful and "helpful" or "harmful"] and selected[categoryDefinition.key] then
+      local candidates = copy(excludedCandidates)
+      applyDispelFilter(candidates, profile.dispelTypes)
+      local categoryFilter = filter .. excluded
+      if categoryDefinition.filter then
+        categoryFilter = categoryFilter .. "|" .. categoryDefinition.filter
+        excluded = excluded .. "|!" .. categoryDefinition.filter
+      else
+        candidates[categoryDefinition.candidate] = true
+        excludedCandidates[categoryDefinition.candidate] = false
+      end
+      split(groups, profile, categoryFilter, candidates, categoryDefinition.key == "mine", category)
     end
   end
-  return filter
 end
 
 local function addExact(groups, profile, friendly)
@@ -144,14 +165,14 @@ local function addExact(groups, profile, friendly)
     if show == 1 or show == 2 or show == 4 and friendly or show == 5 and not friendly then
       for _, mine in ipairs((mode == 4 or show == 2) and { true } or { true, false }) do
         local style = Appearance:Spell(profile, rule, mine, category)
-        local filtered = rule.respectDispelTypeFilter == true and dispelFilterActive(profile, category)
+        local filtered = rule.respectDispelTypeFilter == true and dispelFilterActive(profile)
         local key =
           tconcat({ style.scale, style.durationSize, style.stackSize, tostring(mine), tostring(filtered) }, ":")
         local group = styles[key]
         if not group then
           local candidates = { includeSpellIDs = {} }
           if filtered then
-            applyDispelFilter(candidates, profile[category .. "DispelTypes"])
+            applyDispelFilter(candidates, profile.dispelTypes)
           end
           group = append(groups, profile, filter, candidates, rule, mine, true, category)
           styles[key] = group
@@ -160,10 +181,19 @@ local function addExact(groups, profile, friendly)
       end
     end
   end
-  if mode == 1 or mode == 2 or mode == 4 then
-    local candidates = dispelCandidates(profile, category)
+  if mode == 6 then
+    addCategories(
+      groups,
+      profile,
+      profile[friendly and "friendlyBuffCategories" or "enemyDebuffCategories"],
+      friendly,
+      category,
+      exclusions
+    )
+  elseif mode == 1 or mode == 2 or mode == 4 then
+    local candidates = dispelCandidates(profile)
     candidates.excludeSpellIDs = exclusions
-    split(groups, profile, unlistedFilter(profile, friendly, filter), candidates, mode ~= 1, category)
+    split(groups, profile, filter, candidates, mode ~= 1, category)
   end
 end
 
@@ -174,28 +204,21 @@ local function addBroad(groups, profile, friendly)
   local category = friendly and "friendlyDebuff" or "enemyBuff"
   local choice = broad and broad.mode or "inherit"
   if choice == "all" or choice == "mine" then
-    split(groups, profile, filter, dispelCandidates(profile, category), choice == "mine", category)
+    split(groups, profile, filter, dispelCandidates(profile), choice == "mine", category)
   elseif choice == "inherit" then
-    if mode == 1 or mode == 2 or mode == 4 then
-      split(groups, profile, filter, dispelCandidates(profile, category), mode ~= 1, category)
+    if mode == 6 then
+      addCategories(
+        groups,
+        profile,
+        profile[friendly and "enemyDebuffCategories" or "friendlyBuffCategories"],
+        not friendly,
+        category
+      )
+    elseif mode == 1 or mode == 2 or mode == 4 then
+      split(groups, profile, filter, dispelCandidates(profile), mode ~= 1, category)
     end
   elseif choice == "categories" then
-    local excluded, excludedCandidates = "", {}
-    for _, categoryDefinition in ipairs(categories) do
-      if categoryDefinition[friendly and "harmful" or "helpful"] and broad.categories[categoryDefinition.key] then
-        local candidates = copy(excludedCandidates)
-        applyDispelFilter(candidates, profile[category .. "DispelTypes"])
-        local categoryFilter = filter .. excluded
-        if categoryDefinition.filter then
-          categoryFilter = categoryFilter .. "|" .. categoryDefinition.filter
-          excluded = excluded .. "|!" .. categoryDefinition.filter
-        else
-          candidates[categoryDefinition.candidate] = true
-          excludedCandidates[categoryDefinition.candidate] = false
-        end
-        split(groups, profile, categoryFilter, candidates, false, category)
-      end
-    end
+    addCategories(groups, profile, broad.categories, not friendly, category)
   end
 end
 

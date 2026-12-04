@@ -12,6 +12,7 @@ local mmax = math.max
 local After = C_Timer.After
 
 local Client = fPB.Client
+local NameplateTest = fPB.NameplateTest
 local Options = fPB.Options
 local PreviewScene = fPB.PreviewScene
 local PreviewViewport = fPB.PreviewViewport
@@ -300,10 +301,14 @@ local function ownerHidden(frame)
 end
 
 function Preview:Refresh()
+  local selected = Options.selectedPage == "spells" and Options.selectedSpell or nil
+  if NameplateTest.requested and not NameplateTest:IsDisabled() then
+    requested = false
+    NameplateTest:Refresh(PreviewScene:BuildSamples(fPB.db.profile, selected, false, true))
+  end
   if not owner then
     return
   end
-  local selected = Options.selectedPage == "spells" and Options.selectedSpell or nil
   local visible = requested
   if visible == nil then
     visible = Options.selectedPage == "style" or selected ~= nil
@@ -320,7 +325,7 @@ function Preview:Refresh()
   else
     dock.animate.frame:SetPoint("RIGHT", dock.more.frame, "LEFT", -12, 0)
   end
-  PreviewScene:Refresh(scene, fPB.db.profile, selected, more, animate)
+  PreviewScene:Refresh(scene, PreviewScene:BuildSamples(fPB.db.profile, selected, more, animate))
 end
 
 function Preview:ContextChanged()

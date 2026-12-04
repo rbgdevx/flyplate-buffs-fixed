@@ -128,7 +128,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 120105, 16001 }) do
       end
     end
     assert(button and button.unit == "nameplate1")
-    H.equal(button:GetWidth(), 24)
+    H.equal(button:GetWidth(), 24 * 1.2)
     H.equal(plate.UnitFrame.AurasFrame.alpha, 0, "hide native auras on supported Classic nameplates")
     local auraFrame = button:GetParent()
     H.equal(auraFrame.strata, "HIGH", "Classic aura frames retain the original explicit layer")

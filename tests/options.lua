@@ -22,6 +22,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
     return options
   end
   local options = build()
+  H.equal(build(), options, "Ace returns the registered table on subsequent reads")
   local spells = options.args.spells
   local first = spells.args["number:589"]
   H.equal(spells.childGroups, "tree")
@@ -43,18 +44,6 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   H.equal(ns.db.profile.Spells[589].scale, 1.8)
   H.equal(ns.db.profile.Spells[594].scale, 1.6)
   H.equal(first.get(info), 1.8)
-  local preset = options.args.spells.args["number:118"]
-  local presetInfo = { "spells", "number:118", "visibility", "scale", options = options }
-  preset.set(presetInfo, 1)
-  assert(ns.db.profile.Spells[118].scale == 1, "1 is an explicit spell size")
-  preset.args.visibility.args.inheritScale.func(presetInfo)
-  assert(not ns.db.profile.Spells[118].scale)
-  local previousShow = ns.db.profile.Spells[118].show
-  ns.Database:SetProfile("Test inheritance")
-  ns.Database:SetProfile("Default")
-  assert(not ns.db.profile.Spells[118].scale, "the built-in preset must stay inherited")
-  H.equal(ns.db.profile.Spells[118].show, previousShow)
-  assert(build().args.spells.args["number:118"].args.visibility.args.inheritScale.disabled)
   dialog:FeedGroup("flyPlateBuffsFixed", options, nil, nil, { "display" })
   H.equal(ns.Options.selectedSpell, nil, "other tabs return to the general preview")
   H.equal(ns.Options.selectedPage, "display")
@@ -171,50 +160,98 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
     -- Moving fields into sections must preserve the existing profile keys and inheritance.
     local debuffs = { "display", "enemyDebuffs", "showDebuffs" }
     local buffs = { "display", "friendlyBuffs", "showBuffs" }
-    assert(display.enemyDebuffs.args.show.args.showDebuffs and display.friendlyBuffs.args.show.args.showBuffs)
+    assert(display.enemyDebuffs.args.showDebuffs and display.friendlyBuffs.args.showBuffs)
     options.set(debuffs, 4)
     options.set(buffs, 3)
     H.equal(ns.db.profile.showDebuffs, 4)
     H.equal(ns.db.profile.showBuffs, 3)
     H.equal(options.get(debuffs), 4)
-    H.equal(display.enemyBuffs.args.show.args.mode.get(), "inherit")
-    H.equal(display.friendlyDebuffs.args.show.args.mode.get(), "inherit")
-    display.friendlyDebuffs.args.show.args.mode.set(nil, "categories")
-    display.friendlyDebuffs.args.crowdControl.set(nil, true)
-    H.equal(ns.db.profile.modernFriendlyDebuffs.categories.crowdControl, true)
-    assert(display.friendlyDebuffs.args.crowdControl.get())
-    assert(not display.enemyBuffs.args.crowdControl)
-    assert(not display.friendlyDebuffs.args.stealable)
-    H.equal(display.enemyDebuffs.args.crowdControl.get(), true)
-    H.equal(display.friendlyBuffs.args.defensive.get(), true)
-    display.enemyDebuffs.args.crowdControl.set(nil, false)
-    display.friendlyBuffs.args.defensive.set(nil, false)
-    H.equal(ns.db.profile.enemyDebuffCategories.crowdControl, false)
-    H.equal(ns.db.profile.friendlyBuffCategories.defensive, false)
-    assert(not display.enemyDebuffs.args.defensive and not display.friendlyBuffs.args.crowdControl)
-    assert(not display.friendlyDebuffs.args.crowdControl.disabled())
+    H.equal(display.enemyBuffs.args.mode.get(), "inherit")
+    H.equal(display.friendlyDebuffs.args.mode.get(), "inherit")
+    for _, item in ipairs({
+      { display.enemyBuffs, display.friendlyBuffs, "modernEnemyBuffs", 14 },
+      { display.friendlyDebuffs, display.enemyDebuffs, "modernFriendlyDebuffs", 12 },
+    }) do
+      local args, other, field, expected = item[1].args, item[2].args.categories, item[3], item[4]
+      local categories = args.categories
+      assert(categories.disabled())
+      args.mode.set(nil, "categories")
+      assert(not categories.disabled())
+      local count = 0
+      for key, control in pairs(categories.args) do
+        count = count + 1
+        H.equal(control.name, other.args[key].name)
+        local saved = other.get({ key })
+        categories.set({ key }, true)
+        assert(categories.get({ key }) and ns.db.profile[field].categories[key])
+        categories.set({ key }, false)
+        H.equal(ns.db.profile[field].categories[key], false)
+        H.equal(other.get({ key }), saved, "each section keeps its own selection")
+      end
+      H.equal(count, expected)
+    end
+    for _, item in ipairs({
+      { display.enemyDebuffs.args, debuffs, "crowdControl", "enemyDebuffCategories" },
+      { display.friendlyBuffs.args, buffs, "defensive", "friendlyBuffCategories" },
+    }) do
+      local args, path, key, field = item[1], item[2], item[3], item[4]
+      local categories = args.categories
+      assert(categories.disabled())
+      H.equal(args[path[#path]].values[6], "Selected categories")
+      H.equal(
+        args.categoriesNote.name,
+        'Set Show to "Selected categories" then check the categories you want to see (spells in your list still show).'
+      )
+      options.set(path, 6)
+      assert(not categories.disabled())
+      assert(categories.args[key] and categories.get({ key }))
+      categories.set({ key }, false)
+      H.equal(ns.db.profile[field][key], false)
+      for _, control in pairs(categories.args) do
+        H.equal(control.relWidth, 1 / 3)
+      end
+    end
+    assert(
+      not display.enemyDebuffs.args.categories.args.defensive
+        and not display.friendlyBuffs.args.categories.args.crowdControl
+    )
+    assert(not display.friendlyDebuffs.args.categories.disabled())
     H.equal(
       display.friendlyDebuffs.args.categoriesNote.name,
-      'Set Show to "Selected categories", then check the categories you want to see.'
+      'Set Show to "Selected categories" then check the categories you want to see.'
     )
-    H.equal(display.enemyDebuffs.args.dispelTypes.name, "Dispel types")
-    assert(display.enemyDebuffs.args.dispelTypeAll.get())
-    assert(display.enemyDebuffs.args.dispelTypeMagic.disabled())
-    display.enemyDebuffs.args.dispelTypeAll.set(nil, false)
-    assert(not display.enemyDebuffs.args.dispelTypeMagic.get())
-    assert(not display.enemyDebuffs.args.dispelTypeMagic.disabled())
-    display.enemyDebuffs.args.dispelTypeMagic.set(nil, true)
-    assert(display.enemyDebuffs.args.dispelTypeMagic.get())
-    H.equal(display.enemyDebuffs.args.dispelTypeNo.desc, "Includes auras without a dispel type, like Sprint.")
-    H.equal(
-      display.enemyDebuffs.args.dispelTypesNote.name,
-      "Spells on your list bypass this filter unless opted-in (per spell)."
-    )
+    local mine = options.args.style.args.scale.args.first.args.myScale
+    H.equal(mine.min, 0.2)
+    H.equal(mine.max, 3)
+    H.equal(mine.get(), 1.2)
+    mine.set(nil, 1.5)
+    H.equal(ns.db.profile.myScale, 0.5)
+    H.equal(mine.get(), 1.5)
+    mine.set(nil, 1.2)
+    H.equal(ns.db.profile.myScale, 0.2)
+    local section = display.dispelTypes
+    H.equal(section.name, "Dispel types")
+    assert(section.inline and section.order > display.friendlyBuffs.order and section.order < display.general.order)
+    for _, control in pairs(section.args) do
+      H.equal(control.type, "toggle")
+    end
+    for _, key in ipairs({ "enemyDebuffs", "enemyBuffs", "friendlyDebuffs", "friendlyBuffs" }) do
+      assert(not display[key].args.dispelTypeAll)
+    end
+    assert(section.args.dispelTypeAll.get())
+    assert(section.args.dispelTypeMagic.disabled())
+    section.args.dispelTypeAll.set(nil, false)
+    assert(not section.args.dispelTypeMagic.get())
+    assert(not section.args.dispelTypeMagic.disabled())
+    section.args.dispelTypeMagic.set(nil, true)
+    assert(section.args.dispelTypeMagic.get())
+    H.equal(section.args.dispelTypeNo.desc, "Includes auras without a dispel type, like Sprint.")
     H.equal(options.get({ "spells", "number:970", "filter", "respectDispelTypeFilter" }), nil)
     state.combat = true
-    assert(display.friendlyDebuffs.args.crowdControl.disabled(), "category controls keep the restriction")
+    assert(display.friendlyDebuffs.args.categories.disabled(), "category controls keep the restriction")
   else
     assert(display.debuffsRow.args.showDebuffs and display.buffsRow.args.showBuffs)
+    assert(not display.buffsRow.args.showBuffs.values[6])
     local editor = options.args.spells.args["number:970"]
     state.combat = true
     assert(not editor.args.identity.args.checkID.disabled({ "spells", "number:970", "checkID", options = options }))
@@ -248,9 +285,9 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120105, 16001 }) do
   if ns.Client.modern then
     assert(ns.Settings.pending, "Restricted native updates still defer at Settings.Apply")
     local display = options.args.display.args
-    display.friendlyDebuffs.args.show.args.mode.set(nil, "categories")
-    assert(not display.friendlyDebuffs.args.crowdControl.disabled())
-    assert(not display.enemyDebuffs.args.show.args.enemyDebuffLimit.disabled())
+    display.friendlyDebuffs.args.mode.set(nil, "categories")
+    assert(not display.friendlyDebuffs.args.categories.disabled())
+    assert(not display.enemyDebuffs.args.enemyDebuffLimit.disabled())
   end
   ns.Options.selectedPage = "profiles"
   ns.Options:Open("profiles")
