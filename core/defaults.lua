@@ -51,7 +51,15 @@ local Defaults = {
 
     baseWidth = 24,
     baseHeight = 24,
-    myScale = 0.2,
+    myScale = 1,
+    enemyDebuffScale = 1,
+    enemyBuffScale = 1,
+    friendlyDebuffScale = 1,
+    friendlyBuffScale = 1,
+    enemyDebuffDispelTypes = { all = true },
+    enemyBuffDispelTypes = { all = true },
+    friendlyDebuffDispelTypes = { all = true },
+    friendlyBuffDispelTypes = { all = true },
     cropTexture = true,
 
     buffAnchorPoint = "BOTTOM",
@@ -117,7 +125,7 @@ local function addDefaults(ids, scale, size, show)
       Defaults.profile.Spells[id] = {
         name = name,
         spellID = id,
-        scale = scale,
+        scale = scale ~= 1 and scale or nil,
         durationSize = size,
         stackSize = size,
         show = show,

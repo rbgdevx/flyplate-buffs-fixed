@@ -25,6 +25,8 @@ local categories = {
   { "dispellable", "Dispellable" },
   { "stealable", "Stealable buffs", true },
 }
+local dispelTypes = Client.forever and { "Magic", "Curse", "Disease", "Poison" }
+  or { "Magic", "Curse", "Disease", "Poison", "Enrage", "Bleed" }
 
 local function getBroad(key)
   local settings = fPB.db.profile[key]
@@ -53,6 +55,50 @@ end
 local function categoryDisabled(key)
   local settings = fPB.db.profile[key]
   return InCombatLockdown() or not settings or settings.mode ~= "categories"
+end
+
+local function getDispelType(key, kind)
+  local settings = fPB.db.profile[key]
+  if kind == "all" then
+    return settings and settings.all ~= false
+  end
+  return settings and settings[kind] == true
+end
+
+local function setDispelType(key, kind, _, value)
+  local profile = fPB.db.profile
+  profile[key] = profile[key] or { all = true }
+  profile[key][kind] = value
+  Options:Changed()
+end
+
+local function dispelTypeDisabled(key)
+  return InCombatLockdown() or getDispelType(key, "all")
+end
+
+local function dispelType(key, kind, order)
+  local label = kind == "all" and "All" or kind == "noDispelType" and "No dispel type" or kind
+  local tooltip = kind == "noDispelType" and "Includes auras without a dispel type, like Sprint." or nil
+  local toggle = Controls:Toggle(label, order, tooltip)
+  toggle.get = GenerateClosure(getDispelType, key, kind)
+  toggle.set = GenerateClosure(setDispelType, key, kind)
+  if kind ~= "all" then
+    toggle.disabled = GenerateClosure(dispelTypeDisabled, key)
+  end
+  return toggle
+end
+
+local function addDispelTypeControls(args, key, order, spellRules)
+  args.dispelTypes = Controls:Description("Dispel types", order)
+  if spellRules then
+    args.dispelTypesNote =
+      Controls:Description("Spells on your list bypass this filter unless opted-in (per spell).", order + 0.1)
+  end
+  args.dispelTypeAll = dispelType(key, "all", order + 1)
+  for index, kind in ipairs(dispelTypes) do
+    args["dispelType" .. kind] = dispelType(key, kind, order + index + 1)
+  end
+  args.dispelTypeNo = dispelType(key, "noDispelType", order + #dispelTypes + 2)
 end
 
 local function limitDisabled(prefix)
@@ -149,14 +195,19 @@ local function broadSection(key, title, order, helpful, prefix)
     note = Controls:Description("Blizzard supports categories here, not individual spell rules.", 1),
     show = limitControls("mode", broadMode(key, helpful), prefix),
     duration = durationControls(prefix, not helpful, helpful),
+    categoriesNote = Controls:Description(
+      'Set Show to "Selected categories", then check the categories you want to see.',
+      3
+    ),
   }
-  local categoryOrder = 3
+  local categoryOrder = 4
   for _, category in ipairs(categories) do
     if category[3] == nil or category[3] == helpful then
       args[category[1]] = broadCategory(key, category, categoryOrder)
       categoryOrder = categoryOrder + 1
     end
   end
+  addDispelTypeControls(args, prefix .. "DispelTypes", categoryOrder, false)
   return {
     type = "group",
     name = L[title],
@@ -196,11 +247,14 @@ local function spellSection(key, title, order, prefix)
       3
     ),
   }
+  local categoryOrder = 4
   for index, category in ipairs(categories) do
     if Defaults.profile[categoryKey][category[1]] ~= nil then
-      args[category[1]] = spellCategory(categoryKey, category, index + 3)
+      args[category[1]] = spellCategory(categoryKey, category, categoryOrder)
+      categoryOrder = categoryOrder + 1
     end
   end
+  addDispelTypeControls(args, prefix .. "DispelTypes", categoryOrder, true)
   return {
     type = "group",
     name = L[title],

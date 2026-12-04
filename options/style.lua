@@ -24,8 +24,27 @@ end
 
 function StyleOptions:Build()
   local fontChoices = Fonts:GetChoices()
-  local mine = Controls:Range("Additional scale for my auras", 3, -0.5, 1.5, 0.05)
-  mine.isPercent = true
+  local mine = Controls:Range("My auras Scale", 1, 0.1, 5, 0.05)
+  mine.desc =
+    L[Client.modern and "Multiplies your category scale. At 1.2, a 30-pixel icon becomes 36 pixels." or "Scales your auras from Icon width and Icon height."]
+  local function categoryScale(label, order)
+    local scale = Controls:Range(label, order, 0.1, 5, 0.05)
+    scale.desc = L["Scales this category from Icon width and Icon height. Your auras also use My auras Scale."]
+    return scale
+  end
+  local scales = { myScale = mine }
+  if Client.modern then
+    scales.first = Controls:Row(1, {
+      myScale = mine,
+      enemyDebuffScale = categoryScale("Enemy debuffs Scale", 2),
+      enemyBuffScale = categoryScale("Enemy buffs Scale", 3),
+    })
+    scales.second = Controls:Row(2, {
+      friendlyDebuffScale = categoryScale("Friendly debuffs Scale", 1),
+      friendlyBuffScale = categoryScale("Friendly buffs Scale", 2),
+    })
+    scales.myScale = nil
+  end
   local duration = {
     visibility = Controls:Row(1, {
       showDuration = Controls:Toggle("Show duration", 1),
@@ -72,7 +91,6 @@ function StyleOptions:Build()
         size = Controls:Row(1, {
           baseWidth = Controls:Range("Icon width", 1, 5, 100),
           baseHeight = Controls:Range("Icon height", 2, 5, 100),
-          myScale = mine,
         }),
         effects = Controls:Row(2, {
           cropTexture = Controls:Toggle("Prevent stretched icons", 1),
@@ -89,7 +107,8 @@ function StyleOptions:Build()
         }),
         stackColor = Controls:Color("stackColor", "Stack color", 2),
       }),
-      borders = Controls:Group("Borders", 4, borders),
+      scale = Controls:Group("Scale", 4, scales),
+      borders = Controls:Group("Borders", 5, borders),
     },
   }
 end

@@ -2,6 +2,8 @@
 
 ## [v12.1.5.7](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.7) (2026-12-01)
 
+- Added dispel type filters for friendly and enemy buffs and debuffs
+- Added icon scales for each category and a multiplier for your own auras
 - Updating toc
 
 ## [v12.1.5.6](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.6) (2026-11-28)

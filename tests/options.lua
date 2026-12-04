@@ -181,6 +181,24 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
     H.equal(ns.db.profile.friendlyBuffCategories.defensive, false)
     assert(not display.enemyDebuffs.args.defensive and not display.friendlyBuffs.args.crowdControl)
     assert(not display.friendlyDebuffs.args.crowdControl.disabled())
+    H.equal(
+      display.friendlyDebuffs.args.categoriesNote.name,
+      'Set Show to "Selected categories", then check the categories you want to see.'
+    )
+    H.equal(display.enemyDebuffs.args.dispelTypes.name, "Dispel types")
+    assert(display.enemyDebuffs.args.dispelTypeAll.get())
+    assert(display.enemyDebuffs.args.dispelTypeMagic.disabled())
+    display.enemyDebuffs.args.dispelTypeAll.set(nil, false)
+    assert(not display.enemyDebuffs.args.dispelTypeMagic.get())
+    assert(not display.enemyDebuffs.args.dispelTypeMagic.disabled())
+    display.enemyDebuffs.args.dispelTypeMagic.set(nil, true)
+    assert(display.enemyDebuffs.args.dispelTypeMagic.get())
+    H.equal(display.enemyDebuffs.args.dispelTypeNo.desc, "Includes auras without a dispel type, like Sprint.")
+    H.equal(
+      display.enemyDebuffs.args.dispelTypesNote.name,
+      "Spells on your list bypass this filter unless opted-in (per spell)."
+    )
+    H.equal(options.get({ "spells", "number:970", "filter", "respectDispelTypeFilter" }), nil)
     state.combat = true
     assert(display.friendlyDebuffs.args.crowdControl.disabled(), "category controls keep the restriction")
   else

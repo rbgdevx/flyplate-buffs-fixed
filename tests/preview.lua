@@ -415,6 +415,16 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
     profile.friendlyDebuffUnlimited, profile.friendlyBuffUnlimited = false, false
     profile.enemyDebuffLimit, profile.enemyBuffLimit = debuffs, buffs
     ns.Preview:Refresh()
+    profile.enemyDebuffDispelTypes.all = false
+    profile.enemyDebuffDispelTypes.Magic = true
+    ns.Preview:Refresh()
+    H.equal(#visibleButtons(), 10, "Magic filter hides the no-dispel-type enemy preview sample")
+    profile.enemyDebuffDispelTypes.Magic = nil
+    profile.enemyDebuffDispelTypes.noDispelType = true
+    ns.Preview:Refresh()
+    H.equal(#visibleButtons(), 6, "No dispel type filter keeps its enemy debuff sample")
+    profile.enemyDebuffDispelTypes.all, profile.enemyDebuffDispelTypes.noDispelType = true, nil
+    ns.Preview:Refresh()
   end
   ns.SpellRules:Add(ns.db.profile, "589")
   showPage("spells", 589)

@@ -117,6 +117,16 @@ local function removeUnrequestedSettings(profile)
   profile.modernMaxPerGroup = nil
 end
 
+local function migrateScale(profile)
+  profile.myScale = (profile.myScale or 0.2) + 1
+  for key, rule in pairs(profile.Spells or {}) do
+    local default = Defaults.profile.Spells[key]
+    if rule.scale == 1 and (not default or not default.scale) then
+      rule.scale = nil
+    end
+  end
+end
+
 function Database:Migrate(storage)
   for _, profile in pairs(storage and storage.profiles or {}) do
     removeUnrequestedSettings(profile)
@@ -129,15 +139,22 @@ function Database:Migrate(storage)
     end
     storage.version = 2
   end
+
+  if storage and storage.version < 3 then
+    for _, profile in pairs(storage.profiles or {}) do
+      migrateScale(profile)
+    end
+    storage.version = 3
+  end
 end
 
 function Database:Initialize(onChanged)
   saved = _G.flyPlateBuffsFixedDB or {}
-  Database:Migrate(saved)
   Defaults:Initialize()
+  Database:Migrate(saved)
   saved.profiles = saved.profiles or {}
   saved.profileKeys = saved.profileKeys or {}
-  saved.version = 2
+  saved.version = 3
   _G.flyPlateBuffsFixedDB = saved
   fPB.db = { sv = saved }
   characterKey = getCharacterKey()

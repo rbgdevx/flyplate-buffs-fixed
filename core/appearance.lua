@@ -62,9 +62,9 @@ function Appearance:Build(profile)
   }
 end
 
-function Appearance:Spell(profile, rule, mine)
+function Appearance:Spell(profile, rule, mine, category)
   return {
-    scale = (mine and 1 + profile.myScale or 1) * (rule and rule.scale or 1),
+    scale = rule and rule.scale or (category and profile[category .. "Scale"] or 1) * (mine and profile.myScale or 1),
     durationSize = rule and rule.durationSize or profile.durationSize,
     stackSize = rule and rule.stackSize or profile.stackSize,
   }

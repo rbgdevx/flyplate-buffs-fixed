@@ -27,7 +27,7 @@ for _, interface in ipairs({ 11509, 20506, 50504 }) do
   ns.SpellRules:Rebuild(p)
   H.equal(ns.ClassicRules:Evaluate(p, aura(589, false), false), nil, "Mine only gates listed spells")
   local mine = assert(ns.ClassicRules:Evaluate(p, aura(589, true), false))
-  assert(math.abs(mine.scale - 1.8) < 0.0001, "legacy additive mine scale composes with individual scale")
+  H.equal(mine.scale, 1.5, "individual spell scale overrides My auras Scale")
   p.showDebuffs = 5
   H.equal(ns.ClassicRules:Evaluate(p, aura(589, true), false), nil, "None gates listed spells")
   p.showDebuffs = 3
@@ -71,6 +71,11 @@ local function included(groups, id, mine)
 end
 local state, ns = boot(16001)
 local p = ns.db.profile
+p.enemyDebuffScale, p.myScale = 1.5, 1.2
+H.equal(ns.Appearance:Spell(p, nil, false, "enemyDebuff").scale, 1.5)
+assert(math.abs(ns.Appearance:Spell(p, nil, true, "enemyDebuff").scale - 1.8) < 0.0001)
+H.equal(ns.Appearance:Spell(p, { scale = 2 }, true, "enemyDebuff").scale, 2)
+assert(math.abs(ns.Appearance:Spell(p, {}, true, "enemyDebuff").scale - 1.8) < 0.0001)
 p.Spells = {
   [970] = { spellID = 970, name = "Shadow Word: Pain", show = 1, scale = 1 },
   [594] = { spellID = 594, name = "Shadow Word: Pain", show = 3, checkID = true },
@@ -109,6 +114,34 @@ assert(not ns.SpellLookup:Resolve("3.5"))
 local results = ns.SpellSearch:List(p, "[")
 H.equal(#results, 0, "literal search does not interpret patterns")
 print("Modern native filters, rank precedence, literal search and lookup passed")
+
+for _, interface in ipairs({ 120100, 16001 }) do
+  local _, addon = boot(interface)
+  local profile = addon.db.profile
+  profile.Spells = {}
+  profile.ignoredDefaultSpells = {}
+  profile.showDebuffs, profile.showBuffs = 1, 5
+  profile.enemyDebuffDispelTypes = { all = false, Magic = true }
+  addon.SpellRules:Rebuild(profile)
+  local groups = addon.ModernRules:Build(profile, false)
+  local unlisted = groups[#groups]
+  assert(unlisted.candidates.includeDispelTypes.Magic)
+  profile.enemyDebuffDispelTypes = { all = false, noDispelType = true }
+  groups = addon.ModernRules:Build(profile, false)
+  unlisted = groups[#groups]
+  assert(unlisted.candidates.excludeDispelTypes.Magic)
+  assert(not unlisted.candidates.includeDispelTypes)
+  profile.Spells = { [118] = { spellID = 118, name = "Polymorph", show = 1 } }
+  addon.SpellRules:Rebuild(profile)
+  groups = addon.ModernRules:Build(profile, false)
+  local listed = groups[1]
+  assert(not listed.candidates.excludeDispelTypes, "listed spells bypass the dispel type filter by default")
+  profile.Spells[118].respectDispelTypeFilter = true
+  groups = addon.ModernRules:Build(profile, false)
+  listed = groups[1]
+  assert(listed.candidates.excludeDispelTypes.Magic, "opted-in listed spells respect the dispel type filter")
+  print("Dispel type filters and spell opt-in:", interface)
+end
 
 for _, interface in ipairs({ 120100, 16001 }) do
   local _, addon = boot(interface)

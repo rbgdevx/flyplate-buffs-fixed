@@ -40,6 +40,11 @@ local function getRule(info)
   return rule and rule[info[#info]]
 end
 
+local function getScale(info)
+  local rule = spellRule(info)
+  return rule and rule.scale or 1
+end
+
 local function setRule(info, value)
   local rule = spellRule(info)
   if rule then
@@ -190,6 +195,8 @@ local function editorGroup(key, rule, name, order)
       func = removeSpell,
     },
   }
+  args.scale.desc = L["Overrides category and My auras Scale."]
+  args.scale.get = getScale
   if SpellRanks.available then
     args.allRanks = Controls:Toggle("Include all ranks", 6)
     args.allRanks.get, args.allRanks.set = getAllRanks, setAllRanks
@@ -198,16 +205,21 @@ local function editorGroup(key, rule, name, order)
     args.checkID.disabled = exactDisabled
   end
   if Client.modern then
+    args.respectDispelTypeFilter = Controls:Toggle("Respect dispel type filter", 7)
     args.note = Controls:Description(
       "Spell rules apply to enemy debuffs and friendly buffs. Use the applied aura's ID when it differs from the casting spell.",
-      7
+      8
     )
   end
   args.visibility = Controls:Row(1, { show = args.show, scale = args.scale })
   args.fonts = Controls:Row(2, { stackSize = args.stackSize, durationSize = args.durationSize })
   args.identity = Controls:Row(3, { spellID = args.spellID, allRanks = args.allRanks, checkID = args.checkID })
+  if args.respectDispelTypeFilter then
+    args.filter = Controls:Row(4, { respectDispelTypeFilter = args.respectDispelTypeFilter })
+  end
   args.show, args.scale, args.stackSize, args.durationSize = nil, nil, nil, nil
   args.spellID, args.allRanks, args.checkID = nil, nil, nil
+  args.respectDispelTypeFilter = nil
   return {
     type = "group",
     name = spellLabel(rule, name),

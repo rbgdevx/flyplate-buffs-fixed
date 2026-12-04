@@ -21,15 +21,19 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
         myScale = 0.45,
         baseWidth = 31,
         unknown = { keep = true },
-        Spells = { [970] = { name = "Shadow Word: Pain", spellID = 970, show = 2, scale = 1.7, checkID = true } },
+        Spells = {
+          [642] = { name = "Divine Shield", spellID = 642, show = 1, scale = 1 },
+          [970] = { name = "Shadow Word: Pain", spellID = 970, show = 2, scale = 1.7, checkID = true },
+        },
         ignoredDefaultSpells = { [118] = true },
       },
       Inactive = { enabled = false, tooltipInCombat = false },
     },
   })
   H.equal(ns.Database:GetCurrentProfile(), "Raid", "profile on " .. interface)
-  H.equal(ns.db.profile.myScale, 0.45)
+  H.equal(ns.db.profile.myScale, 1.45)
   H.equal(ns.db.profile.Spells[970].scale, 1.7)
+  H.equal(ns.db.profile.Spells[642].scale, 1, "a saved scale overrides the built-in spell size")
   H.equal(ns.db.profile.Spells[970].checkID, true)
   H.equal(ns.db.profile.unknown.keep, true)
   H.equal(ns.db.profile.ignoredDefaultSpells[118], true)
@@ -58,7 +62,7 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   state.registry:ValidateOptionsTable(state.registry:GetOptionsTable("flyPlateBuffsFixed")("dialog", "Test-1.0"), "FPB")
   local id, err = ns.SpellRules:Add(ns.db.profile, "Shadow Word: Pain")
   H.equal(id, 589, err)
-  H.equal(ns.db.profile.Spells[id].scale, 1)
+  H.equal(ns.db.profile.Spells[id].scale, nil, "new spell scales inherit category and My auras Scale")
   ns.SpellRules:Remove(ns.db.profile, 118)
   H.equal(ns.db.profile.ignoredDefaultSpells[118], true)
   ns.SpellRules:Add(ns.db.profile, "118")
@@ -71,9 +75,9 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   H.equal(ns.db.profile.Spells[594].scale, previous.scale)
   ns.Database:SetProfile("Other")
   ns.Database:CopyProfile("Raid")
-  H.equal(ns.db.profile.myScale, 0.45)
+  H.equal(ns.db.profile.myScale, 1.45)
   ns.Database:ResetProfile()
-  H.equal(ns.db.profile.myScale, 0.2)
+  H.equal(ns.db.profile.myScale, 1)
   assert(next(ns.db.profile.ignoredDefaultSpells) == nil)
   print("Profile and AceConfig compatibility:", interface)
 end
@@ -102,7 +106,7 @@ H.equal(migrated.db.profile.Spells["Shadow Word: Pain"].custom, true, "preserve 
 H.equal(migrated.db.profile.Spells.Unknown.show, 4)
 H.equal(migrated.db.profile.ignoredDefaultSpells.Unknown, true)
 H.equal(migrated.db.profile.ignoredDefaultSpells[118], true)
-H.equal(migrated.db.sv.version, 2)
+H.equal(migrated.db.sv.version, 3)
 print("Legacy migration, collisions and Forever profile identity passed")
 
 for _, interface in ipairs({ 120100, 16001 }) do
@@ -144,7 +148,7 @@ for _, interface in ipairs({ 120100, 16001 }) do
   H.equal(addon.SpellRules:Exact()[589], nil, "ignored legacy name rules stay ignored")
   profile.ignoredDefaultSpells[name] = nil
   addon.Database:Save()
-  H.equal(addon.db.sv.version, 2, "runtime matching needs no schema migration")
+  H.equal(addon.db.sv.version, 3, "runtime matching needs no schema migration")
   H.equal(profile.Spells[name].spellID, nil, "preserve name-only storage")
   H.equal(profile.Spells[589], nil, "do not persist a numeric replacement")
   H.equal(profile.Spells.Unknown.name, "Unresolved legacy spell", "preserve unresolved entries")

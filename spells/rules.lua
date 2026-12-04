@@ -89,7 +89,6 @@ function SpellRules:Add(profile, value)
       name = info.name,
       spellID = id,
       show = 1,
-      scale = 1,
       durationSize = profile.durationSize,
       stackSize = profile.stackSize,
       allRanks = SpellRanks.available or nil,
