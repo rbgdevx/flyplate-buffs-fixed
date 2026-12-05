@@ -4,7 +4,7 @@
 
 - Added a shared dispel types filter option
 - Added icon scales for each category
-- Reorganized the Display settings
+- Reorganized the display settings
 - Added the option to test on nameplates
 - Updating toc
 
