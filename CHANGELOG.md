@@ -1,6 +1,6 @@
 # flyPlateBuffsFixed
 
-## [v12.1.7.1](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.7.1) (2026-12-04)
+## [v12.1.7](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.7) (2026-12-04)
 
 - Added a shared dispel types filter option
 - Added icon scales for each category
