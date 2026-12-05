@@ -1,5 +1,6 @@
 local addonName, fPB = ...
 
+local pairs = pairs
 local ipairs = ipairs
 local tonumber = tonumber
 local tostring = tostring
@@ -8,7 +9,6 @@ local LibStub = LibStub
 local GetSpellTexture = C_Spell.GetSpellTexture
 
 local Client = fPB.Client
-local Controls = fPB.Controls
 local InputPlaceholder = fPB.InputPlaceholder
 local L = fPB.L
 local Options = fPB.Options
@@ -27,7 +27,8 @@ local function groupKey(key)
 end
 
 local function ruleKey(info)
-  return info.options.args.spells.args[info[2]].arg
+  local group = info.options.args.spells.args[info[2]]
+  return group and group.arg
 end
 
 local function spellRule(info)
@@ -48,24 +49,18 @@ local function setRule(info, value)
   end
 end
 
-local function getSearch()
-  return SpellOptions.query
-end
-
 local function setSearch(_, value)
   if SpellOptions.query == value then
     return
   end
   SpellOptions.query = value
+  SpellOptions:RefreshList()
   Options.selectedSpell = nil
   Options:Refresh()
 end
 
-local function getInput()
-  return SpellOptions.input
-end
-
 local function selectSpell(key)
+  SpellOptions:RefreshList()
   Options.selectedSpell = key
   AceConfigDialog:SelectGroup(addonName, "spells", groupKey(key))
 end
@@ -82,10 +77,6 @@ local function addSpell(_, value)
   else
     Options:Refresh()
   end
-end
-
-local function submitSpell()
-  addSpell(nil, SpellOptions.input)
 end
 
 local function rememberFocus(widget, key)
@@ -108,53 +99,9 @@ local function inputChanged(widget, _, value)
   end
 end
 
-local function removeSpell(info)
-  if spellRule(info) then
-    SpellRules:Remove(fPB.db.profile, ruleKey(info))
-    Options.selectedSpell = nil
-    Options:Changed()
-  end
-end
-
-local function getID(info)
+local function spellLabel(info)
   local rule = spellRule(info)
-  return rule and tostring(rule.spellID or ruleKey(info)) or ""
-end
-
-local function replaceID(info, value)
-  if not spellRule(info) then
-    return
-  end
-  local id, err = SpellRules:Replace(fPB.db.profile, ruleKey(info), value)
-  SpellOptions.error = err
-  if id then
-    SpellOptions.query = ""
-    selectSpell(id)
-    Options:Changed()
-  else
-    Options:Refresh()
-  end
-end
-
-local function getAllRanks(info)
-  local rule = spellRule(info)
-  return rule and not rule.checkID and rule.allRanks ~= false or false
-end
-
-local function setAllRanks(info, value)
-  local rule = spellRule(info)
-  if rule then
-    rule.allRanks, rule.checkID = value, not value
-    Options:Changed()
-  end
-end
-
-local function exactDisabled(info)
-  local rule = spellRule(info)
-  return not rule or not tonumber(rule.spellID or ruleKey(info))
-end
-
-local function spellLabel(rule, name)
+  local name = rule.name or tostring(ruleKey(info))
   local color = "|cFFFFFF00"
   if rule.show == 1 then
     color = "|cFF00FF00"
@@ -164,73 +111,173 @@ local function spellLabel(rule, name)
   return color .. name .. "|r"
 end
 
-local function editorGroup(key, rule, name, order)
-  local args = {
-    show = Controls:Select(
-      "Show",
-      1,
-      { L["Always"], L["Only mine"], L["Never"], L["On ally only"], L["On enemy only"] }
-    ),
-    scale = Controls:Range("Icon scale", 2, 0.1, 5, 0.05),
-    stackSize = Controls:Range("Stack font size", 3, 6, 40),
-    durationSize = Controls:Range("Duration font size", 4, 6, 40),
-    spellID = {
-      type = "input",
-      name = L["Spell ID"],
-      order = 5,
-      width = Controls:Width(L["Spell ID"]),
-      get = getID,
-      set = replaceID,
-    },
-    remove = {
-      type = "execute",
-      name = L["Remove spell"],
-      order = 8,
-      confirm = true,
-      func = removeSpell,
-    },
-  }
-  if SpellRanks.available then
-    args.allRanks = Controls:Toggle("Include all ranks", 6)
-    args.allRanks.get, args.allRanks.set = getAllRanks, setAllRanks
-  elseif not Client.modern then
-    args.checkID = Controls:Toggle("Check spell ID", 6)
-    args.checkID.disabled = exactDisabled
-  end
-  if Client.modern then
-    args.note = Controls:Description(
-      "Spell rules apply to enemy debuffs and friendly buffs. Use the applied aura's ID when it differs from the casting spell.",
-      7
-    )
-  end
-  args.visibility = Controls:Row(1, { show = args.show, scale = args.scale })
-  args.fonts = Controls:Row(2, { stackSize = args.stackSize, durationSize = args.durationSize })
-  args.identity = Controls:Row(3, { spellID = args.spellID, allRanks = args.allRanks, checkID = args.checkID })
-  args.show, args.scale, args.stackSize, args.durationSize = nil, nil, nil, nil
-  args.spellID, args.allRanks, args.checkID = nil, nil, nil
-  return {
-    type = "group",
-    name = spellLabel(rule, name),
-    icon = GetSpellTexture(tonumber(rule.spellID or key) or 0),
-    order = order,
-    arg = key,
-    get = getRule,
-    set = setRule,
-    args = args,
-  }
+local function spellIcon(info)
+  local rule = spellRule(info)
+  return GetSpellTexture(tonumber(rule.spellID or ruleKey(info)) or 0)
 end
 
-function SpellOptions:Build()
-  local profile = fPB.db.profile
-  local keys, entries = SpellSearch:List(profile, SpellOptions.query)
-  local args = {
+local editor = {
+  visibility = {
+    type = "group",
+    name = "",
+    order = 1,
+    inline = true,
+    args = {
+      show = {
+        type = "select",
+        name = L["Show"],
+        order = 1,
+        width = 1.5,
+        values = { L["Always"], L["Only mine"], L["Never"], L["On ally only"], L["On enemy only"] },
+      },
+      showSpacing = { type = "description", name = "", order = 1.01, width = 0.1 },
+      scale = {
+        type = "range",
+        name = L["Icon scale"],
+        order = 2,
+        width = 1.5,
+        min = 0.1,
+        max = 5,
+        step = 0.05,
+        desc = L["Overrides category and My auras Scale."],
+        get = function(info)
+          local rule = spellRule(info)
+          return rule and rule.scale or 1
+        end,
+      },
+    },
+  },
+  fonts = {
+    type = "group",
+    name = "",
+    order = 2,
+    inline = true,
+    args = {
+      stackSize = { type = "range", name = L["Stack font size"], order = 3, width = 1.5, min = 6, max = 40, step = 1 },
+      stackSizeSpacing = { type = "description", name = "", order = 3.01, width = 0.1 },
+      durationSize = {
+        type = "range",
+        name = L["Duration font size"],
+        order = 4,
+        width = 1.5,
+        min = 6,
+        max = 40,
+        step = 1,
+      },
+    },
+  },
+  identity = {
+    type = "group",
+    name = "",
+    order = 3,
+    inline = true,
+    args = {
+      spellID = {
+        type = "input",
+        name = L["Spell ID"],
+        order = 5,
+        width = 1.5,
+        get = function(info)
+          local rule = spellRule(info)
+          return rule and tostring(rule.spellID or ruleKey(info)) or ""
+        end,
+        set = function(info, value)
+          if not spellRule(info) then
+            return
+          end
+          local id, err = SpellRules:Replace(fPB.db.profile, ruleKey(info), value)
+          SpellOptions.error = err
+          if id then
+            SpellOptions.query = ""
+            selectSpell(id)
+            Options:Changed()
+          else
+            Options:Refresh()
+          end
+        end,
+      },
+      spellIDSpacing = (SpellRanks.available or not Client.modern)
+          and { type = "description", name = "", order = 5.01, width = 0.1 }
+        or nil,
+      allRanks = SpellRanks.available and {
+        type = "toggle",
+        name = L["Include all ranks"],
+        order = 6,
+        width = 1.5,
+        get = function(info)
+          local rule = spellRule(info)
+          return rule and not rule.checkID and rule.allRanks ~= false or false
+        end,
+        set = function(info, value)
+          local rule = spellRule(info)
+          if rule then
+            rule.allRanks, rule.checkID = value, not value
+            Options:Changed()
+          end
+        end,
+      } or nil,
+      checkID = not SpellRanks.available and not Client.modern and {
+        type = "toggle",
+        name = L["Check spell ID"],
+        order = 6,
+        width = 1.5,
+        disabled = function(info)
+          local rule = spellRule(info)
+          return not rule or not tonumber(rule.spellID or ruleKey(info))
+        end,
+      } or nil,
+    },
+  },
+  filter = Client.modern
+      and {
+        type = "group",
+        name = "",
+        order = 4,
+        inline = true,
+        args = {
+          respectDispelTypeFilter = { type = "toggle", name = L["Respect dispel type filter"], order = 7, width = 1.5 },
+        },
+      }
+    or nil,
+  note = Client.modern
+      and {
+        type = "description",
+        name = L["Spell rules apply to enemy debuffs and friendly buffs. Use the applied aura's ID when it differs from the casting spell."],
+        order = 8,
+        width = "full",
+      }
+    or nil,
+  remove = {
+    type = "execute",
+    name = L["Remove spell"],
+    order = 8,
+    confirm = true,
+    func = function(info)
+      if spellRule(info) then
+        SpellRules:Remove(fPB.db.profile, ruleKey(info))
+        SpellOptions:RefreshList()
+        Options.selectedSpell = nil
+        Options:Changed()
+      end
+    end,
+  },
+}
+
+SpellOptions.page = {
+  type = "group",
+  name = L["Spells"],
+  order = 5,
+  childGroups = "tree",
+  args = {
     input = {
       type = "input",
       name = "",
       desc = L["Add by spell name or ID"],
       order = 2,
       width = 1.5,
-      get = getInput,
+      get = function()
+        return SpellOptions.input
+      end,
       set = addSpell,
     },
     search = {
@@ -239,23 +286,59 @@ function SpellOptions:Build()
       desc = L["Search spells by name or ID"],
       order = 1,
       width = 1.5,
-      get = getSearch,
+      get = function()
+        return SpellOptions.query
+      end,
       set = setSearch,
     },
-    add = { type = "execute", name = L["Add"], order = 3, width = "half", func = submitSpell },
-    searchSpacing = Controls:Spacer(1.5),
-    inputSpacing = Controls:Spacer(2.5),
-  }
-  if SpellOptions.error then
-    args.error = Controls:Description(SpellOptions.error, 4)
+    add = {
+      type = "execute",
+      name = L["Add"],
+      order = 3,
+      width = "half",
+      func = function()
+        addSpell(nil, SpellOptions.input)
+      end,
+    },
+
+    searchSpacing = { type = "description", name = "", width = 0.1, order = 1.5 },
+    inputSpacing = { type = "description", name = "", width = 0.1, order = 2.5 },
+    error = {
+      type = "description",
+      name = function()
+        return L[SpellOptions.error or ""]
+      end,
+      hidden = function()
+        return not SpellOptions.error
+      end,
+      order = 4,
+      width = "full",
+    },
+  },
+}
+
+function SpellOptions:RefreshList()
+  local args = SpellOptions.page.args
+  for key, option in pairs(args) do
+    if option.type == "group" then
+      args[key] = nil
+    end
   end
+  local keys = SpellSearch:List(fPB.db.profile, SpellOptions.query)
   for index, key in ipairs(keys) do
-    args[groupKey(key)] = editorGroup(key, profile.Spells[key], entries[key].name, index + 10)
+    args[groupKey(key)] = {
+      type = "group",
+      name = spellLabel,
+      icon = spellIcon,
+      order = index + 10,
+      arg = key,
+      get = getRule,
+      set = setRule,
+      args = editor,
+    }
   end
-  if #keys == 0 then
-    args.empty = Controls:Description("No matching spells.", 5)
-  end
-  return { type = "group", name = L["Spells"], order = 5, childGroups = "tree", args = args }
+  args.empty = #keys == 0 and { type = "description", name = L["No matching spells."], order = 5, width = "full" }
+    or nil
 end
 
 function SpellOptions:ClearInputFocus()

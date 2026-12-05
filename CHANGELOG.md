@@ -1,5 +1,13 @@
 # flyPlateBuffsFixed
 
+## [v12.1.7](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.7) (2026-12-04)
+
+- Added a shared dispel types filter option
+- Added icon scales for each category
+- Reorganized the display settings
+- Added the option to test on nameplates
+- Updating toc
+
 ## [v12.1.5.6](https://github.com/rbgdevx/flyplate-buffs-fixed/releases/tag/v12.1.5.6) (2026-11-28)
 
 - Improved profile creation

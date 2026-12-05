@@ -1,7 +1,6 @@
 local _, fPB = ...
 
 local setmetatable = setmetatable
-local GenerateClosure = GenerateClosure
 
 local InputPlaceholder = {}
 fPB.InputPlaceholder = InputPlaceholder
@@ -25,7 +24,9 @@ function InputPlaceholder:Attach(widget, text)
     label:SetJustifyH("LEFT")
     label:SetWordWrap(false)
     labels[widget] = label
-    local update = GenerateClosure(refresh, widget)
+    local function update()
+      refresh(widget)
+    end
     input:HookScript("OnTextChanged", update)
     input:HookScript("OnEditFocusGained", update)
     input:HookScript("OnEditFocusLost", update)

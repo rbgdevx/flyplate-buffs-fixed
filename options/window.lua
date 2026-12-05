@@ -2,47 +2,20 @@ local addonName, fPB = ...
 
 local hooksecurefunc = hooksecurefunc
 local ipairs = ipairs
-local GenerateClosure = GenerateClosure
 local InCombatLockdown = InCombatLockdown
 local LibStub = LibStub
-local GetAddOnMetadata = C_AddOns.GetAddOnMetadata
 
-local BlizzardOptions = fPB.BlizzardOptions
-local DisplayOptions = fPB.DisplayOptions
+local config = fPB.AceConfig
+local NameplateTest = fPB.NameplateTest
 local Options = fPB.Options
-local PositionOptions = fPB.PositionOptions
 local Preview = fPB.Preview
-local ProfileOptions = fPB.ProfileOptions
-local SortingOptions = fPB.SortingOptions
 local SpellOptions = fPB.SpellOptions
-local StyleOptions = fPB.StyleOptions
 
 local AceConfig = LibStub("AceConfig-3.0")
 local AceConfigDialog = LibStub("AceConfigDialog-3.0")
 
 local reopenAfterCombat = false
 local blizzardPanel
-
-local function getValue(info)
-  local key = info[#info]
-  local profile = fPB.db.profile
-  if key == "modernSortMethod" then
-    return profile[key] or "ExpirationOnly"
-  end
-  if key == "modernGroupOrder" then
-    return profile[key] or "mine"
-  end
-  return profile[key]
-end
-
-local function setValue(info, value)
-  fPB.db.profile[info[#info]] = value
-  Options:Changed()
-end
-
-local function previewLabel()
-  return Preview:IsShown() and "Stop preview" or "Preview"
-end
 
 local function updatePreviewButton()
   local window = AceConfigDialog.OpenFrames[addonName]
@@ -52,37 +25,11 @@ local function updatePreviewButton()
   for _, control in ipairs(window.children) do
     if control.type == "Button" then
       local path = control:GetUserDataTable().path
-      if path and #path == 1 and path[1] == "preview" then
-        control:SetText(previewLabel())
+      if path and #path == 1 and (path[1] == "preview" or path[1] == "testNameplates") then
+        control:SetText(config.args[path[1]].name())
       end
     end
   end
-end
-
-local function build()
-  return {
-    type = "group",
-    name = addonName .. " v" .. GetAddOnMetadata(addonName, "Version"),
-    childGroups = "tab",
-    get = getValue,
-    set = setValue,
-    disabled = InCombatLockdown,
-    args = {
-      preview = {
-        type = "execute",
-        name = previewLabel,
-        order = 0,
-        func = GenerateClosure(Options.TogglePreview, Options),
-      },
-      display = DisplayOptions:Build(),
-      style = StyleOptions:Build(),
-      position = PositionOptions:Build(),
-      sorting = SortingOptions:Build(),
-      spells = SpellOptions:Build(),
-      blizzard = BlizzardOptions:Build(),
-      profiles = ProfileOptions:Build(),
-    },
-  }
 end
 
 local function closeForCombat()
@@ -140,6 +87,9 @@ function Options:TogglePreview()
   if InCombatLockdown() then
     return
   end
+  if NameplateTest.requested then
+    NameplateTest:Toggle()
+  end
   Preview:Toggle()
   updatePreviewButton()
 end
@@ -154,8 +104,10 @@ function Options:RefreshDurationControls(info)
 end
 
 function Options:Initialize(callback)
-  Options:SetCallbacks(callback, GenerateClosure(Preview.Refresh, Preview))
-  AceConfig:RegisterOptionsTable(addonName, build)
+  Options:SetCallbacks(callback, function()
+    Preview:Refresh()
+  end)
+  AceConfig:RegisterOptionsTable(addonName, config)
   AceConfigDialog:SetDefaultSize(addonName, 900, 650)
   local spellStatus = AceConfigDialog:GetStatusTable(addonName, { "spells" })
   spellStatus.groups = spellStatus.groups or { treewidth = 230 }

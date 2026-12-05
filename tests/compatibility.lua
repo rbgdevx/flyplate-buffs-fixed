@@ -21,15 +21,20 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
         myScale = 0.45,
         baseWidth = 31,
         unknown = { keep = true },
-        Spells = { [970] = { name = "Shadow Word: Pain", spellID = 970, show = 2, scale = 1.7, checkID = true } },
+        Spells = {
+          [642] = { name = "Divine Shield", spellID = 642, show = 1, scale = 1 },
+          [970] = { name = "Shadow Word: Pain", spellID = 970, show = 2, scale = 1.7, checkID = true },
+        },
         ignoredDefaultSpells = { [118] = true },
       },
-      Inactive = { enabled = false, tooltipInCombat = false },
+      Inactive = { enabled = false, tooltipInCombat = false, Spells = { [589] = { spellID = 589, scale = 1 } } },
     },
   })
   H.equal(ns.Database:GetCurrentProfile(), "Raid", "profile on " .. interface)
   H.equal(ns.db.profile.myScale, 0.45)
+  H.equal(ns.db.sv.profiles.Inactive.Spells[589].scale, 1, "leave inactive spell sizes untouched")
   H.equal(ns.db.profile.Spells[970].scale, 1.7)
+  H.equal(ns.db.profile.Spells[642].scale, 1, "a saved scale overrides the built-in spell size")
   H.equal(ns.db.profile.Spells[970].checkID, true)
   H.equal(ns.db.profile.unknown.keep, true)
   H.equal(ns.db.profile.ignoredDefaultSpells[118], true)
@@ -58,11 +63,12 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   state.registry:ValidateOptionsTable(state.registry:GetOptionsTable("flyPlateBuffsFixed")("dialog", "Test-1.0"), "FPB")
   local id, err = ns.SpellRules:Add(ns.db.profile, "Shadow Word: Pain")
   H.equal(id, 589, err)
-  H.equal(ns.db.profile.Spells[id].scale, 1)
+  H.equal(ns.db.profile.Spells[id].scale, 1, "new spells retain the default saved scale")
   ns.SpellRules:Remove(ns.db.profile, 118)
   H.equal(ns.db.profile.ignoredDefaultSpells[118], true)
   ns.SpellRules:Add(ns.db.profile, "118")
   H.equal(ns.db.profile.ignoredDefaultSpells[118], nil)
+  H.equal(ns.db.profile.Spells[118].scale, 1)
   ns.SpellRules:Remove(ns.db.profile, 589)
   H.equal(ns.db.profile.Spells[589], nil)
   local previous = ns.db.profile.Spells[970]
@@ -70,12 +76,26 @@ for _, interface in ipairs({ 11509, 20506, 50504, 120100, 16001 }) do
   H.equal(replaced, 594)
   H.equal(ns.db.profile.Spells[594].scale, previous.scale)
   ns.Database:SetProfile("Other")
+  H.equal(ns.db.sv.profiles.Raid.Spells[118].scale, 1)
+  local _, restored = boot(interface, ns.db.sv)
+  restored.Database:SetProfile("Raid")
+  H.equal(restored.db.profile.Spells[118].scale, 1, "re-added spells retain their size on reload")
   ns.Database:CopyProfile("Raid")
   H.equal(ns.db.profile.myScale, 0.45)
   ns.Database:ResetProfile()
   H.equal(ns.db.profile.myScale, 0.2)
   assert(next(ns.db.profile.ignoredDefaultSpells) == nil)
   print("Profile and AceConfig compatibility:", interface)
+end
+
+for _, version in ipairs({ 3, 4 }) do
+  local _, loaded =
+    boot(120100, { version = version, profiles = { Default = { myScale = 0.45 }, Other = { myScale = 1.2 } } })
+  loaded.Database:Save()
+  local _, restored = boot(120100, loaded.db.sv)
+  H.equal(restored.db.sv.version, 2)
+  H.equal(restored.db.profile.myScale, 0.45)
+  H.equal(restored.db.sv.profiles.Other.myScale, 1.2)
 end
 
 local state, ns = boot(16001, {

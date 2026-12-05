@@ -30,12 +30,78 @@ local PreviewScene = {}
 fPB.PreviewScene = PreviewScene
 
 local samples = {
-  { id = 118, time = 4.8, total = 8, stacks = 5, mine = true, color = "Magic", priority = 1 },
-  { id = 642, time = 7.3, total = 8, stacks = 2, mine = false, color = "Buff", priority = 2, defensive = true },
-  { id = 853, time = 1.3, total = 6, stacks = 3, mine = false, color = "none", priority = 1 },
-  { id = 339, time = 10, total = 20, stacks = 1, mine = false, color = "Magic", priority = 3 },
-  { id = 1044, time = 12, total = 16, stacks = 1, mine = true, color = "Buff", priority = 3 },
-  { id = 2094, time = 22, total = 30, stacks = 1, mine = false, color = "Poison", priority = 1 },
+  {
+    id = 118,
+    time = 4.8,
+    total = 8,
+    stacks = 5,
+    mine = true,
+    color = "Magic",
+    dispelName = "Magic",
+    dispelKnown = true,
+    priority = 1,
+    category = "enemyDebuff",
+  },
+  {
+    id = 642,
+    time = 7.3,
+    total = 8,
+    stacks = 2,
+    mine = false,
+    color = "Buff",
+    dispelName = "Magic",
+    dispelKnown = true,
+    priority = 2,
+    defensive = true,
+    category = "enemyBuff",
+  },
+  {
+    id = 853,
+    time = 1.3,
+    total = 6,
+    stacks = 3,
+    mine = false,
+    color = "none",
+    dispelName = "Magic",
+    dispelKnown = true,
+    priority = 1,
+    category = "enemyDebuff",
+  },
+  {
+    id = 339,
+    time = 10,
+    total = 20,
+    stacks = 1,
+    mine = false,
+    color = "Magic",
+    dispelName = "Magic",
+    dispelKnown = true,
+    priority = 3,
+    category = "enemyDebuff",
+  },
+  {
+    id = 1044,
+    time = 12,
+    total = 16,
+    stacks = 1,
+    mine = true,
+    color = "Buff",
+    dispelName = "Magic",
+    dispelKnown = true,
+    priority = 3,
+    category = "enemyBuff",
+  },
+  {
+    id = 2094,
+    time = 22,
+    total = 30,
+    stacks = 1,
+    mine = false,
+    color = "Poison",
+    dispelKnown = true,
+    priority = 1,
+    category = "enemyDebuff",
+  },
 }
 local anchorXY = {
   TOPLEFT = { -0.5, 0.5 },
@@ -114,6 +180,9 @@ local function createButton(scene)
   else
     button = Icons:Create(scene.block)
   end
+  if not scene.viewport then
+    return button
+  end
   button.IconHit =
     hitRegion(scene, button, button, "auras", "Click to open Position. Scroll to zoom; right-drag to pan.")
   button.DurationHit =
@@ -131,7 +200,7 @@ end
 
 local function record(profile, sample, rule, mine, instanceID)
   local info = GetSpellInfo(sample.id)
-  local style = Appearance:Spell(profile, rule, mine)
+  local style = Appearance:Spell(profile, rule, mine, sample.category)
   return {
     sample = sample,
     style = style,
@@ -146,7 +215,7 @@ local function record(profile, sample, rule, mine, instanceID)
       duration = sample.total,
       expirationTime = GetTime() + sample.time,
       isHelpful = sample.color == "Buff",
-      dispelName = sample.color,
+      dispelName = sample.dispelName,
     },
   }
 end
@@ -176,10 +245,13 @@ end
 
 local function sampleGroup(profile, entry, exact, groups, indexed)
   local style = entry.style
-  local key = tconcat({ style.scale, style.durationSize, style.stackSize, tostring(entry.my), entry.type }, ":")
+  local key = tconcat(
+    { style.scale, style.durationSize, style.stackSize, tostring(entry.my), entry.type, entry.sample.category or "" },
+    ":"
+  )
   local group = indexed[key]
   if not group then
-    local prefix = entry.type == "HELPFUL" and "enemyBuff" or "enemyDebuff"
+    local prefix = entry.sample.category
     group = {
       records = {},
       mine = entry.my,
@@ -220,8 +292,16 @@ local function buildGroups(profile, selected, more)
   end
   local groups, indexed = {}, {}
   for _, entry in ipairs(records) do
-    local group = sampleGroup(profile, entry, rule ~= nil, groups, indexed)
-    group.records[#group.records + 1] = entry
+    local category = entry.sample.category
+    local respect = rule and rule.respectDispelTypeFilter == true
+    if
+      not category
+      or (rule and not respect)
+      or ModernRules:MatchesDispelType(profile, entry.aura.dispelName, entry.sample.dispelKnown)
+    then
+      local group = sampleGroup(profile, entry, rule ~= nil, groups, indexed)
+      group.records[#group.records + 1] = entry
+    end
   end
   ModernRules:SortGroups(groups, profile.modernGroupOrder)
   for _, group in ipairs(groups) do
@@ -257,9 +337,11 @@ local function apply(scene, button, entry)
   end
 
   button.sample = entry.sample
-  button.DurationHit:SetShown(profile.showDuration)
-  button.StackHit:SetShown(entry.sample.stacks > 1)
-  button.CountdownHit:SetShown(profile.showStdCooldown)
+  if scene.viewport then
+    button.DurationHit:SetShown(profile.showDuration)
+    button.StackHit:SetShown(entry.sample.stacks > 1)
+    button.CountdownHit:SetShown(profile.showStdCooldown)
+  end
   timing(scene, button, GetTime(), true)
   button:Show()
 end
@@ -276,10 +358,20 @@ local function center(scene)
   PreviewViewport:Center(scene.viewport, (left + right) / 2, (bottom + top) / 2)
 end
 
-function PreviewScene:Refresh(scene, profile, selected, more, animate)
-  scene.profile, scene.appearance, scene.animate = profile, Appearance:Build(profile), animate
+function PreviewScene:BuildSamples(profile, selected, more, animate)
+  return {
+    profile = profile,
+    appearance = Appearance:Build(profile),
+    groups = buildGroups(profile, selected, more),
+    animate = animate,
+  }
+end
+
+function PreviewScene:Refresh(scene, sampleSet)
+  local profile = sampleSet.profile
+  scene.profile, scene.appearance, scene.animate = profile, sampleSet.appearance, sampleSet.animate
   local count, flowGroups = 0, {}
-  for _, group in ipairs(buildGroups(profile, selected, more)) do
+  for _, group in ipairs(sampleSet.groups) do
     local elements = {}
     local limit = Client.modern and group.maximum or profile.buffPerLine * profile.numLines
     for index = 1, mmin(#group.records, limit) do
@@ -316,7 +408,9 @@ function PreviewScene:Refresh(scene, profile, selected, more, animate)
   else
     Layout:Arrange(scene.block, scene.buttons, count, profile, scene.plate)
   end
-  center(scene)
+  if scene.viewport then
+    center(scene)
+  end
 end
 
 function PreviewScene:Animate(scene, elapsed)
@@ -332,11 +426,15 @@ function PreviewScene:Animate(scene, elapsed)
   end
 end
 
-function PreviewScene:Create(parent)
+function PreviewScene:Create(parent, plate)
   local scene = { buttons = {}, started = GetTime(), elapsed = 0 }
-  scene.viewport = PreviewViewport:Create(parent)
-  scene.plate = PreviewNameplate:Create(scene.viewport.scene)
-  scene.block = CreateFrame("Frame", nil, scene.plate)
+  if plate then
+    scene.plate = Client.modern and plate or plate.UnitFrame or plate
+  else
+    scene.viewport = PreviewViewport:Create(parent)
+    scene.plate = PreviewNameplate:Create(scene.viewport.scene)
+  end
+  scene.block = CreateFrame("Frame", nil, plate or scene.plate)
   if Client.modern then
     scene.layout = CreateFlowLayout()
     scene.layout:SetAnchorPoint("BOTTOMLEFT")

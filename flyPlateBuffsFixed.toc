@@ -1,6 +1,6 @@
-## Interface: 120105, 16001, 50504, 20506, 11509
+## Interface: 120107, 16001, 50504, 20506, 11509
 ## Title: flyPlateBuffsFixed
-## Version: 12.1.5.6
+## Version: 12.1.7
 ## Author: RBGDEV
 ## Notes: Shows buffs/debuffs on nameplates
 ## SavedVariables: flyPlateBuffsFixedDB
@@ -52,22 +52,17 @@ runtime/[Family]/load.xml
 core/settings.lua
 
 options/controller.lua
-options/controls.lua
-options/duration-slider.lua
 options/input-placeholder.lua
-options/display.lua
-options/style.lua
-options/position.lua
-options/sorting.lua
 options/spells.lua
-options/blizzard.lua
 options/profiles.lua
 
 interface/preview-viewport.lua
 interface/preview-nameplate.lua
 interface/preview-scene.lua
+interface/nameplate-test.lua
 interface/preview.lua
 
+options/config.lua
 options/window.lua
 
 flyPlateBuffsFixed.lua

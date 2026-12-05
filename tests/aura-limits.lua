@@ -19,21 +19,45 @@ local function checkControls(state, options)
   local display = options.args.display.args
   for _, section in ipairs(sections) do
     if ns.Client.modern then
-      local row = display[section.name].args.show
-      local range = row.args[section.key]
+      local args = display[section.name].args
+      local range = args[section.key]
+      local prefix = section.key:gsub("Limit$", "")
+      local toggle = args[prefix .. "Unlimited"]
+      local slider = args[prefix .. "MaxDuration"]
+      local unlimited = args[prefix .. "NoDurationLimit"]
+      local dropdown = args[section.dropdown]
+      H.equal(args.note, nil)
+      H.equal(range.width, 1.5)
+      H.equal(slider.width, 1.5)
+      H.equal(toggle.width, 0.75)
+      H.equal(unlimited.width, 0.75)
+      H.equal(unlimited.name, "Unlimited")
+      H.equal(slider.dialogControl, nil)
+      H.equal(unlimited.dialogControl, nil)
+      H.equal(toggle.dialogControl, nil)
+      assert(range.order < toggle.order and toggle.order < slider.order and slider.order < unlimited.order)
+      assert(unlimited.order < args.showSpacing.order and args.showSpacing.order < dropdown.order)
+      H.equal(dropdown.width, "double")
+      assert(dropdown.order < args.categoriesSpacing.order and args.categoriesSpacing.order < args.categoriesNote.order)
+      for _, spacer in ipairs({ args.showSpacing, args.categoriesSpacing }) do
+        H.equal(spacer.type, "description")
+        H.equal(spacer.name, " ")
+        H.equal(spacer.width, "full")
+      end
+      for _, category in pairs(args) do
+        if category.type == "toggle" and category.order > args.categoriesNote.order then
+          H.equal(category.width, "relative")
+          H.equal(category.relWidth, 1 / 3)
+        end
+      end
       H.equal(range.type, "range")
       H.equal(range.name, "Maximum icons per group")
       H.equal(range.min, 1)
       H.equal(range.max, 10)
       H.equal(range.step, 1)
-      for _, control in ipairs({ row.args[section.dropdown], range, row.args[section.key:gsub("Limit$", "Unlimited")] }) do
-        H.equal(control.width, "relative", "Three-column controls use the bundled Ace relative sizing")
-        H.equal(control.relWidth, 1 / 3, "Each control uses one third of the available row")
-      end
-      assert(range.order > row.args[section.dropdown].order, "the limit follows Show inside the same row")
       assert(range.desc:find("Multiple groups", 1, true), "the tooltip distinguishes per-group and total counts")
       assert(not range.disabled(), "bounded sections retain enabled sliders")
-      local path = { "display", section.name, "show", section.key }
+      local path = { "display", section.name, section.key }
       H.equal(options.get(path), section.default)
       options.set(path, section.value)
       H.equal(options.get(path), section.value)
@@ -115,7 +139,7 @@ local function checkRuntime(state, options)
     return apply(...)
   end
   for _, section in ipairs(sections) do
-    local path = { "display", section.name, "show", section.key }
+    local path = { "display", section.name, section.key }
     for _, value in ipairs({ 1, 10 }) do
       options.set(path, value)
       checkContainer(enemy, ns.db.profile.enemyDebuffLimit, ns.db.profile.enemyBuffLimit)
@@ -192,10 +216,10 @@ for _, interface in ipairs({ 120105, 16001 }) do
   ns.SpellRules:Rebuild(profile)
   for _, section in ipairs(sections) do
     local flag = section.key:gsub("Limit$", "Unlimited")
-    local row = options.args.display.args[section.name].args.show
-    local toggle, range = row.args[flag], row.args[section.key]
-    local path = { "display", section.name, "show", flag }
-    assert(toggle.type == "toggle" and toggle.name == "Unlimited icons" and toggle.order > range.order)
+    local args = options.args.display.args[section.name].args
+    local toggle, range = args[flag], args[section.key]
+    local path = { "display", section.name, flag }
+    assert(toggle.type == "toggle" and toggle.name == "Unlimited" and toggle.order > range.order)
     assert(toggle.confirm(path, true) and not toggle.confirm(path, false), "Only enabling requires acknowledgment")
     assert(toggle.confirmText:find("may impact performance", 1, true))
     assert(not options.get(path) and not range.disabled(), "Opening the control does not enable Unlimited")
@@ -216,7 +240,7 @@ for _, interface in ipairs({ 120105, 16001 }) do
   end
   for _, section in ipairs(sections) do
     local flag = section.key:gsub("Limit$", "Unlimited")
-    options.set({ "display", section.name, "show", flag }, true)
+    options.set({ "display", section.name, flag }, true)
   end
   ns.Database:Save()
   local restored = H.environment(interface, H.copy(state.env.flyPlateBuffsFixedDB))
@@ -226,4 +250,4 @@ for _, interface in ipairs({ 120105, 16001 }) do
     assert(restored.ns.db.profile[flag] and restored.ns.db.profile[section.key] == section.default)
   end
 end
-print("Unlimited third-column controls, acknowledgment, independent native caps and persistence pass.")
+print("Unlimited controls, acknowledgment, independent native caps and persistence pass.")
